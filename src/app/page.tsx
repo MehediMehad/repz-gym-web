@@ -32,7 +32,7 @@ export default function HomePage() {
 
       <main className="mx-auto max-w-5xl space-y-10 px-6 py-12">
         <section className="space-y-4">
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          <h1 className="text-primary text-3xl font-bold tracking-tight sm:text-4xl">
             Repz Gym Deployment Check
           </h1>
           <p className="max-w-2xl text-base leading-relaxed text-zinc-400">

@@ -30,24 +30,35 @@
 :root {
   color-scheme: dark;
   --radius: 0.625rem;
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
+
+  /* Repz Gym Dark Mode Colors */
+  --background: oklch(0.12 0.01 285.8); /* গভীর ডার্ক ব্যাকগ্রাউন্ড #0F111A */
+  --foreground: oklch(0.985 0 0); /* অফ-হোয়াইট টেক্সট */
+
+  --card: oklch(0.18 0.012 285.8); /* কার্ড ব্যাকগ্রাউন্ড #161B26 */
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
+
+  --popover: oklch(0.18 0.012 285.8);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.696 0.17 162.48);
-  --primary-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.274 0.006 286.033);
+
+  /* Repz Gym Vibrant Orange Accent / Primary */
+  /* --primary: oklch(70.485% 0.18669 47.592);*/
+  --primary: oklch(0.65 0.22 35); /* এনার্জেটিক জিম অরেঞ্জ (#FF5722) */
+  --primary-foreground: oklch(0.12 0 0); /* ডার্ক টেক্সট অরেঞ্জের উপর */
+
+  --secondary: oklch(0.24 0.015 286); /* সেকেন্ডারি ডার্ক গ্রে */
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
+
+  --muted: oklch(0.24 0.015 286);
+  --muted-foreground: oklch(0.7 0.015 286);
+
+  --accent: oklch(0.24 0.015 286);
   --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.696 0.17 162.48);
+
+  --destructive: oklch(0.6 0.18 25); /* লাল/রিজেক্ট বা ডেসট্রাক্টিভ ওয়ার্নিং */
+  --border: oklch(1 0 0 / 10%); /* সূক্ষ্ম বর্ডার */
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.65 0.22 35); /* অরেঞ্জ রিং */
 }
 
 @layer base {
@@ -55,7 +66,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 }
