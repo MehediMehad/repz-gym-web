@@ -15,6 +15,7 @@ const READER_ID = 'repz-gym-qr-reader';
 export function QrScannerPanel({ onScan, disabled = false }: QrScannerPanelProps) {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const lastTokenRef = useRef<{ token: string; time: number }>({ token: '', time: 0 });
+  const mountedRef = useRef(true);
   const [isActive, setIsActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
@@ -30,7 +31,9 @@ export function QrScannerPanel({ onScan, disabled = false }: QrScannerPanelProps
       // ignore teardown errors
     } finally {
       scannerRef.current = null;
-      setIsActive(false);
+      if (mountedRef.current) {
+        setIsActive(false);
+      }
     }
   }
 
@@ -59,35 +62,56 @@ export function QrScannerPanel({ onScan, disabled = false }: QrScannerPanelProps
           // ignore per-frame decode misses
         }
       );
+
+      if (!mountedRef.current) {
+        await scanner.stop().catch(() => undefined);
+        scanner.clear();
+        scannerRef.current = null;
+        return;
+      }
+
       setIsActive(true);
     } catch (err) {
       scannerRef.current = null;
-      setIsActive(false);
-      setCameraError(
-        err instanceof Error ? err.message : 'Unable to access camera. Use manual check-in instead.'
-      );
+      if (mountedRef.current) {
+        setIsActive(false);
+        setCameraError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to access camera. Use manual check-in instead.'
+        );
+      }
     }
   }
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       const scanner = scannerRef.current;
-      if (scanner && scanner.isScanning) {
-        void scanner.stop().catch(() => undefined);
+      if (scanner) {
+        scannerRef.current = null;
+        if (scanner.isScanning) {
+          void scanner
+            .stop()
+            .then(() => scanner.clear())
+            .catch(() => undefined);
+        }
       }
     };
   }, []);
 
   return (
     <div className="space-y-4">
-      <div
-        id={READER_ID}
-        className="bg-background/60 flex min-h-64 w-full items-center justify-center overflow-hidden rounded-xl border"
-      >
+      {/* Keep the html5-qrcode container empty so React never clashes with its DOM mutations. */}
+      <div className="bg-background/60 relative min-h-64 w-full overflow-hidden rounded-xl border">
+        <div id={READER_ID} className="w-full" />
         {!isActive && (
-          <p className="text-muted-foreground px-4 text-center text-sm">
-            Click &ldquo;Start Camera&rdquo; to scan a member&rsquo;s QR pass.
-          </p>
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4">
+            <p className="text-muted-foreground text-center text-sm">
+              Click &ldquo;Start Camera&rdquo; to scan a member&rsquo;s QR pass.
+            </p>
+          </div>
         )}
       </div>
 
