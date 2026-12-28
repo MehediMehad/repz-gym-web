@@ -80,7 +80,6 @@ export interface MemberDetail {
     receiverNumber: string | null;
     amount: number;
     trxId: string | null;
-    hasProof: boolean;
     submittedBy: 'MEMBER' | 'ADMIN';
     verificationStatus: VerificationStatus;
     allocationType: 'FULL' | 'PARTIAL' | 'REFUND';
@@ -100,7 +99,6 @@ export interface PaymentItem {
   receiverNumber: string | null;
   amount: number;
   trxId: string | null;
-  hasProof: boolean;
   submittedBy: 'MEMBER' | 'ADMIN';
   verificationStatus: VerificationStatus;
   allocationType: 'FULL' | 'PARTIAL' | 'REFUND';

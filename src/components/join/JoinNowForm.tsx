@@ -1,8 +1,8 @@
 'use client';
 
-import { ChangeEvent, FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, Check, CheckCircle2, Copy, Loader2, Smartphone, Upload } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Copy, Loader2, Smartphone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,9 +25,6 @@ import type {
 } from '@/types/public';
 
 type PaymentOption = 'BKASH' | 'NAGAD' | 'PAY_AT_GYM';
-
-const MAX_PROOF_BYTES = 3 * 1024 * 1024;
-const ALLOWED_PROOF_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 interface JoinNowFormProps {
   plans: PublicMembershipPlan[];
@@ -61,7 +58,6 @@ export function JoinNowForm({ plans, paymentMethods, initialPlanSlug }: JoinNowF
   });
   const [trxId, setTrxId] = useState('');
   const [note, setNote] = useState('');
-  const [proofFile, setProofFile] = useState<File | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -87,29 +83,6 @@ export function JoinNowForm({ plans, paymentMethods, initialPlanSlug }: JoinNowF
     }
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] ?? null;
-    if (!file) {
-      setProofFile(null);
-      return;
-    }
-
-    if (!ALLOWED_PROOF_TYPES.includes(file.type)) {
-      setError('Only JPEG, PNG, or WebP screenshots are allowed.');
-      event.target.value = '';
-      return;
-    }
-
-    if (file.size > MAX_PROOF_BYTES) {
-      setError('Payment screenshot must be 3 MB or smaller.');
-      event.target.value = '';
-      return;
-    }
-
-    setError(null);
-    setProofFile(file);
-  }
-
   async function copyNumber(label: string, value: string | null) {
     if (!value) return;
     try {
@@ -132,28 +105,29 @@ export function JoinNowForm({ plans, paymentMethods, initialPlanSlug }: JoinNowF
 
     setIsSubmitting(true);
     try {
-      const formData = new FormData();
-      formData.append('fullName', fullName.trim());
-      formData.append('phone', phone.trim());
-      if (email.trim()) formData.append('email', email.trim());
-      if (address.trim()) formData.append('address', address.trim());
-      formData.append('planSlug', planSlug);
-      formData.append('paymentOption', paymentOption);
-      if (note.trim()) formData.append('note', note.trim());
+      const payload: Record<string, unknown> = {
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        planSlug,
+        paymentOption,
+        ...(email.trim() ? { email: email.trim() } : {}),
+        ...(address.trim() ? { address: address.trim() } : {}),
+        ...(note.trim() ? { note: note.trim() } : {}),
+      };
 
       if (paymentOption === 'BKASH' || paymentOption === 'NAGAD') {
-        formData.append('senderNumber', senderNumber.trim());
-        formData.append('amount', amount.trim());
-        formData.append('trxId', trxId.trim().toUpperCase());
-        if (proofFile) {
-          formData.append('proof', proofFile);
-        }
+        payload.senderNumber = senderNumber.trim();
+        payload.amount = Number(amount);
+        payload.trxId = trxId.trim().toUpperCase();
       }
 
       const response = await fetch(`${env.apiBaseUrl}/public/join`, {
         method: 'POST',
-        body: formData,
-        headers: { Accept: 'application/json' },
+        body: JSON.stringify(payload),
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
       });
 
       const json = (await response
@@ -438,24 +412,6 @@ export function JoinNowForm({ plans, paymentMethods, initialPlanSlug }: JoinNowF
                     className="font-mono uppercase"
                   />
                 </div>
-
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="join-proof" className="flex items-center gap-1.5">
-                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    Payment Screenshot (optional, JPEG/PNG/WebP, max 3 MB)
-                  </Label>
-                  <Input
-                    id="join-proof"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleFileChange}
-                  />
-                  {proofFile && (
-                    <p className="text-muted-foreground text-xs">
-                      Selected: {proofFile.name} ({Math.round(proofFile.size / 1024)} KB)
-                    </p>
-                  )}
-                </div>
               </div>
             )}
 
@@ -513,7 +469,7 @@ export function JoinNowForm({ plans, paymentMethods, initialPlanSlug }: JoinNowF
             </Button>
 
             <p className="text-muted-foreground text-center text-xs">
-              Payment screenshots are stored privately and visible only to the Repz Gym admin.
+              Your registration activates after the Repz Gym admin verifies your payment.
             </p>
           </CardContent>
         </Card>

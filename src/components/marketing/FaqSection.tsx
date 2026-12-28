@@ -1,7 +1,7 @@
 const faqs = [
   {
     q: 'How do I pay with bKash or Nagad?',
-    a: 'Select your plan on the Join Now page, send money to our listed personal bKash or Nagad number, then submit your sender number, amount, and TrxID (plus an optional screenshot).',
+    a: 'Select your plan on the Join Now page, send money to our listed personal bKash or Nagad number, then submit your sender number, amount, and TrxID.',
   },
   {
     q: 'When will my membership become active?',

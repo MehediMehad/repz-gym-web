@@ -2,16 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Eye,
-  Loader2,
-  Plus,
-  Printer,
-  Search,
-  XCircle,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, Plus, Printer, Search, XCircle } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -45,10 +36,6 @@ export default function AdminPaymentsPage() {
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  // Proof modal
-  const [proofUrl, setProofUrl] = useState<string | null>(null);
-  const [proofOpen, setProofOpen] = useState(false);
 
   // Reject modal
   const [rejectTarget, setRejectTarget] = useState<PaymentItem | null>(null);
@@ -119,20 +106,6 @@ export default function AdminPaymentsPage() {
       active = false;
     };
   }, []);
-
-  async function handleViewProof(paymentId: string) {
-    setFeedback(null);
-    try {
-      const res = await apiRequest<{ signedUrl: string }>(`/payments/${paymentId}/proof-url`);
-      setProofUrl(res.data.signedUrl);
-      setProofOpen(true);
-    } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof ApiClientError ? err.message : 'Unable to load payment screenshot.',
-      });
-    }
-  }
 
   async function handleConfirm(payment: PaymentItem) {
     setBusyId(payment.id);
@@ -295,7 +268,6 @@ export default function AdminPaymentsPage() {
                       <th className="py-2 pr-4">Sender Number</th>
                       <th className="py-2 pr-4">Amount</th>
                       <th className="py-2 pr-4">TrxID</th>
-                      <th className="py-2 pr-4">Proof</th>
                       <th className="py-2 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -323,22 +295,6 @@ export default function AdminPaymentsPage() {
                           ৳{item.amount.toLocaleString('en-BD')}
                         </td>
                         <td className="py-3 pr-4 font-mono text-xs">{item.trxId ?? '—'}</td>
-                        <td className="py-3 pr-4">
-                          {item.hasProof && isOwner ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => void handleViewProof(item.id)}
-                            >
-                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                              View
-                            </Button>
-                          ) : (
-                            <span className="text-muted-foreground text-xs">
-                              {item.hasProof ? 'Owner only' : 'None'}
-                            </span>
-                          )}
-                        </td>
                         <td className="py-3 text-right">
                           {isOwner ? (
                             <div className="inline-flex gap-2">
@@ -611,25 +567,6 @@ export default function AdminPaymentsPage() {
         </form>
       </Dialog>
 
-      {/* Private Proof Preview Modal */}
-      <Dialog
-        open={proofOpen}
-        onOpenChange={setProofOpen}
-        title="Payment Screenshot"
-        description="Private signed link expires in 10 minutes."
-        className="max-w-2xl"
-      >
-        {proofUrl && (
-          <div className="overflow-hidden rounded-lg border bg-black">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={proofUrl}
-              alt="Member payment screenshot proof"
-              className="max-h-[70vh] w-full object-contain"
-            />
-          </div>
-        )}
-      </Dialog>
     </div>
   );
 }
