@@ -11,7 +11,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: '/admin', label: 'Overview' },
     ...(user?.role === 'OWNER'
       ? [
-          { href: '/admin/users', label: 'Users & Roles' },
+          { href: '/admin/team', label: 'Team & Members' },
           { href: '/admin/settings', label: 'Gym & Payment Settings' },
         ]
       : []),

@@ -108,7 +108,7 @@ export default function AdminUsersPage() {
     <RoleGuard allowedRoles={['OWNER']}>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Users &amp; Roles</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Team &amp; Members</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Owner-only management for Manager, Trainer, and Member accounts.
           </p>
