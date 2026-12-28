@@ -16,13 +16,43 @@ export class ApiClientError extends Error {
 interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   timeoutMs?: number;
+  skipAuthRefresh?: boolean;
 }
 
+let inFlightRefresh: Promise<boolean> | null = null;
+
+async function attemptCookieRefresh(): Promise<boolean> {
+  if (inFlightRefresh) {
+    return inFlightRefresh;
+  }
+
+  inFlightRefresh = (async () => {
+    try {
+      const response = await fetch(`${env.apiBaseUrl}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      return response.ok;
+    } catch {
+      return false;
+    } finally {
+      inFlightRefresh = null;
+    }
+  })();
+
+  return inFlightRefresh;
+}
+
+/**
+ * Cookie-authenticated API client (HttpOnly access & refresh cookies — zero localStorage).
+ */
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {}
 ): Promise<ApiResponse<T>> {
-  const { body, timeoutMs = 10_000, headers, ...rest } = options;
+  const { body, timeoutMs = 15_000, skipAuthRefresh = false, headers, ...rest } = options;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -32,6 +62,7 @@ export async function apiRequest<T>(
   try {
     const response = await fetch(url, {
       ...rest,
+      credentials: 'include',
       cache: rest.cache ?? 'no-store',
       signal: controller.signal,
       headers: {
@@ -41,6 +72,22 @@ export async function apiRequest<T>(
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
+
+    if (
+      response.status === 401 &&
+      !skipAuthRefresh &&
+      !normalizedPath.startsWith('/auth/login') &&
+      !normalizedPath.startsWith('/auth/refresh') &&
+      !normalizedPath.startsWith('/auth/logout')
+    ) {
+      const refreshed = await attemptCookieRefresh();
+      if (refreshed) {
+        return apiRequest<T>(normalizedPath, {
+          ...options,
+          skipAuthRefresh: true,
+        });
+      }
+    }
 
     const json = (await response.json().catch(() => null)) as ApiResponse<T> | null;
 

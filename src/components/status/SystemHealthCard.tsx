@@ -38,8 +38,10 @@ export function SystemHealthCard() {
   const [lastChecked, setLastChecked] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const runChecks = useCallback(async () => {
-    setIsRefreshing(true);
+  const runChecks = useCallback(async (isInitial = false) => {
+    if (!isInitial) {
+      setIsRefreshing(true);
+    }
 
     const [serverResult, dbResult] = await Promise.allSettled([
       apiRequest<ServerHealthData>('/health'),
@@ -91,8 +93,65 @@ export function SystemHealthCard() {
   }, []);
 
   useEffect(() => {
-    void runChecks();
-  }, [runChecks]);
+    let active = true;
+    (async () => {
+      const [serverResult, dbResult] = await Promise.allSettled([
+        apiRequest<ServerHealthData>('/health'),
+        apiRequest<DatabaseHealthData>('/health/db'),
+      ]);
+      if (!active) return;
+
+      if (serverResult.status === 'fulfilled') {
+        setServer({
+          state: 'ok',
+          message: serverResult.value.message,
+          data: serverResult.value.data,
+        });
+      } else {
+        const reason = serverResult.reason;
+        setServer({
+          state: 'error',
+          message:
+            reason instanceof ApiClientError ? reason.message : 'Unable to reach backend API',
+        });
+      }
+
+      if (dbResult.status === 'fulfilled' && dbResult.value.data.connected) {
+        setDatabase({
+          state: 'ok',
+          message: dbResult.value.message,
+          data: dbResult.value.data,
+        });
+      } else if (dbResult.status === 'fulfilled') {
+        setDatabase({
+          state: dbResult.value.data.configured ? 'error' : 'warning',
+          message: dbResult.value.message,
+          data: dbResult.value.data,
+        });
+      } else {
+        const reason = dbResult.reason;
+        if (reason instanceof ApiClientError && reason.status === 503) {
+          const payload = reason.payload as { data?: DatabaseHealthData } | undefined;
+          const configured = payload?.data?.configured ?? false;
+          setDatabase({
+            state: configured ? 'error' : 'warning',
+            message: reason.message,
+            data: payload?.data,
+          });
+        } else {
+          setDatabase({
+            state: 'error',
+            message: reason instanceof ApiClientError ? reason.message : 'Database check failed',
+          });
+        }
+      }
+
+      setLastChecked(new Date().toLocaleTimeString());
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <Card aria-labelledby="system-health-heading" className="bg-card/70 shadow-xl">
