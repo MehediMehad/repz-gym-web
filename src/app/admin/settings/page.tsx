@@ -183,8 +183,8 @@ export default function AdminSettingsPage() {
             <div className="bg-card/60 h-96 animate-pulse rounded-xl border" />
           </div>
         ) : (
-          <div className="grid w-full items-start gap-6 xl:grid-cols-2">
-            <Card>
+          <div className="grid w-full items-stretch gap-6 xl:grid-cols-2">
+            <Card className="flex h-full flex-col">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Smartphone className="text-primary h-4 w-4" aria-hidden="true" />
@@ -194,64 +194,66 @@ export default function AdminSettingsPage() {
                   Shown on the public /join page so members can send money manually.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex flex-1 flex-col">
                 <form
                   onSubmit={(e) => void savePaymentSettings(e)}
-                  className="grid gap-4 sm:grid-cols-2"
+                  className="flex flex-1 flex-col justify-between gap-6"
                 >
-                  <div className="space-y-1.5">
-                    <Label htmlFor="bkash-num">bKash Number</Label>
-                    <Input
-                      id="bkash-num"
-                      value={payment.bkashNumber ?? ''}
-                      onChange={(e) => setPayment({ ...payment, bkashNumber: e.target.value })}
-                      placeholder="017XXXXXXXX"
-                    />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="bkash-num">bKash Number</Label>
+                      <Input
+                        id="bkash-num"
+                        value={payment.bkashNumber ?? ''}
+                        onChange={(e) => setPayment({ ...payment, bkashNumber: e.target.value })}
+                        placeholder="017XXXXXXXX"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="bkash-label">bKash Label</Label>
+                      <Input
+                        id="bkash-label"
+                        value={payment.bkashLabel ?? ''}
+                        onChange={(e) => setPayment({ ...payment, bkashLabel: e.target.value })}
+                        placeholder="Personal (Send Money)"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="nagad-num">Nagad Number</Label>
+                      <Input
+                        id="nagad-num"
+                        value={payment.nagadNumber ?? ''}
+                        onChange={(e) => setPayment({ ...payment, nagadNumber: e.target.value })}
+                        placeholder="018XXXXXXXX"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="nagad-label">Nagad Label</Label>
+                      <Input
+                        id="nagad-label"
+                        value={payment.nagadLabel ?? ''}
+                        onChange={(e) => setPayment({ ...payment, nagadLabel: e.target.value })}
+                        placeholder="Personal (Send Money)"
+                      />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="pay-inst-bn">Instructions (Bengali)</Label>
+                      <Textarea
+                        id="pay-inst-bn"
+                        value={payment.instructionsBn ?? ''}
+                        onChange={(e) => setPayment({ ...payment, instructionsBn: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="pay-inst-en">Instructions (English)</Label>
+                      <Textarea
+                        id="pay-inst-en"
+                        value={payment.instructionsEn ?? ''}
+                        onChange={(e) => setPayment({ ...payment, instructionsEn: e.target.value })}
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="bkash-label">bKash Label</Label>
-                    <Input
-                      id="bkash-label"
-                      value={payment.bkashLabel ?? ''}
-                      onChange={(e) => setPayment({ ...payment, bkashLabel: e.target.value })}
-                      placeholder="Personal (Send Money)"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="nagad-num">Nagad Number</Label>
-                    <Input
-                      id="nagad-num"
-                      value={payment.nagadNumber ?? ''}
-                      onChange={(e) => setPayment({ ...payment, nagadNumber: e.target.value })}
-                      placeholder="018XXXXXXXX"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="nagad-label">Nagad Label</Label>
-                    <Input
-                      id="nagad-label"
-                      value={payment.nagadLabel ?? ''}
-                      onChange={(e) => setPayment({ ...payment, nagadLabel: e.target.value })}
-                      placeholder="Personal (Send Money)"
-                    />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="pay-inst-bn">Instructions (Bengali)</Label>
-                    <Textarea
-                      id="pay-inst-bn"
-                      value={payment.instructionsBn ?? ''}
-                      onChange={(e) => setPayment({ ...payment, instructionsBn: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="pay-inst-en">Instructions (English)</Label>
-                    <Textarea
-                      id="pay-inst-en"
-                      value={payment.instructionsEn ?? ''}
-                      onChange={(e) => setPayment({ ...payment, instructionsEn: e.target.value })}
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
+                  <div>
                     <Button type="submit" disabled={savingPayment}>
                       {savingPayment ? (
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -265,7 +267,7 @@ export default function AdminSettingsPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="flex h-full flex-col">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <Store className="text-primary h-4 w-4" aria-hidden="true" />
@@ -273,90 +275,92 @@ export default function AdminSettingsPage() {
                 </CardTitle>
                 <CardDescription>Displayed on the Repz Gym homepage and footer.</CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex flex-1 flex-col">
                 <form
                   onSubmit={(e) => void saveGymSettings(e)}
-                  className="grid gap-4 sm:grid-cols-2"
+                  className="flex flex-1 flex-col justify-between gap-6"
                 >
-                  <div className="space-y-1.5">
-                    <Label htmlFor="gym-name">Gym Name *</Label>
-                    <Input
-                      id="gym-name"
-                      required
-                      value={gym.name}
-                      onChange={(e) => setGym({ ...gym, name: e.target.value })}
-                    />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="gym-name">Gym Name *</Label>
+                      <Input
+                        id="gym-name"
+                        required
+                        value={gym.name}
+                        onChange={(e) => setGym({ ...gym, name: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="gym-hours">Open Hours</Label>
+                      <Input
+                        id="gym-hours"
+                        value={gym.openHours ?? ''}
+                        onChange={(e) => setGym({ ...gym, openHours: e.target.value })}
+                        placeholder="6:00 AM - 10:30 PM"
+                      />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="gym-tagline">Tagline</Label>
+                      <Input
+                        id="gym-tagline"
+                        value={gym.tagline ?? ''}
+                        onChange={(e) => setGym({ ...gym, tagline: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="gym-desc">Description</Label>
+                      <Textarea
+                        id="gym-desc"
+                        value={gym.description ?? ''}
+                        onChange={(e) => setGym({ ...gym, description: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="gym-phone">Phone</Label>
+                      <Input
+                        id="gym-phone"
+                        value={gym.phone ?? ''}
+                        onChange={(e) => setGym({ ...gym, phone: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="gym-wa">WhatsApp Number</Label>
+                      <Input
+                        id="gym-wa"
+                        value={gym.whatsapp ?? ''}
+                        onChange={(e) => setGym({ ...gym, whatsapp: e.target.value })}
+                        placeholder="+8801XXXXXXXXX"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="gym-email">Email</Label>
+                      <Input
+                        id="gym-email"
+                        type="email"
+                        value={gym.email ?? ''}
+                        onChange={(e) => setGym({ ...gym, email: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="gym-map">Google Maps URL (https://)</Label>
+                      <Input
+                        id="gym-map"
+                        type="url"
+                        value={gym.mapUrl ?? ''}
+                        onChange={(e) => setGym({ ...gym, mapUrl: e.target.value })}
+                        placeholder="https://maps.google.com/..."
+                      />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="gym-address">Address</Label>
+                      <Input
+                        id="gym-address"
+                        value={gym.address ?? ''}
+                        onChange={(e) => setGym({ ...gym, address: e.target.value })}
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="gym-hours">Open Hours</Label>
-                    <Input
-                      id="gym-hours"
-                      value={gym.openHours ?? ''}
-                      onChange={(e) => setGym({ ...gym, openHours: e.target.value })}
-                      placeholder="6:00 AM - 10:30 PM"
-                    />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="gym-tagline">Tagline</Label>
-                    <Input
-                      id="gym-tagline"
-                      value={gym.tagline ?? ''}
-                      onChange={(e) => setGym({ ...gym, tagline: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="gym-desc">Description</Label>
-                    <Textarea
-                      id="gym-desc"
-                      value={gym.description ?? ''}
-                      onChange={(e) => setGym({ ...gym, description: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="gym-phone">Phone</Label>
-                    <Input
-                      id="gym-phone"
-                      value={gym.phone ?? ''}
-                      onChange={(e) => setGym({ ...gym, phone: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="gym-wa">WhatsApp Number</Label>
-                    <Input
-                      id="gym-wa"
-                      value={gym.whatsapp ?? ''}
-                      onChange={(e) => setGym({ ...gym, whatsapp: e.target.value })}
-                      placeholder="+8801XXXXXXXXX"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="gym-email">Email</Label>
-                    <Input
-                      id="gym-email"
-                      type="email"
-                      value={gym.email ?? ''}
-                      onChange={(e) => setGym({ ...gym, email: e.target.value })}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="gym-map">Google Maps URL (https://)</Label>
-                    <Input
-                      id="gym-map"
-                      type="url"
-                      value={gym.mapUrl ?? ''}
-                      onChange={(e) => setGym({ ...gym, mapUrl: e.target.value })}
-                      placeholder="https://maps.google.com/..."
-                    />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="gym-address">Address</Label>
-                    <Input
-                      id="gym-address"
-                      value={gym.address ?? ''}
-                      onChange={(e) => setGym({ ...gym, address: e.target.value })}
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
+                  <div>
                     <Button type="submit" disabled={savingGym}>
                       {savingGym ? (
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
