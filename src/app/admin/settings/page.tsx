@@ -178,9 +178,12 @@ export default function AdminSettingsPage() {
         )}
 
         {isLoading ? (
-          <p className="text-muted-foreground text-sm">Loading settings...</p>
+          <div className="grid gap-6 xl:grid-cols-2">
+            <div className="bg-card/60 h-96 animate-pulse rounded-xl border" />
+            <div className="bg-card/60 h-96 animate-pulse rounded-xl border" />
+          </div>
         ) : (
-          <div className="grid gap-6">
+          <div className="grid w-full items-start gap-6 xl:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">

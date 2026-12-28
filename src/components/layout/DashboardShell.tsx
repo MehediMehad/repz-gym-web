@@ -70,7 +70,7 @@ export function DashboardShell({ title, navItems, children }: DashboardShellProp
         <header className="bg-background/85 sticky top-0 z-10 flex h-16 items-center justify-between border-b px-6 backdrop-blur">
           <div className="flex items-center gap-3">
             <p className="truncate text-sm font-medium">{user?.fullName}</p>
-            {user && <Badge variant="success">{user.role}</Badge>}
+            {user && <Badge variant="brand">{user.role}</Badge>}
           </div>
           <Button variant="outline" size="sm" onClick={() => void handleLogout()}>
             <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -78,7 +78,7 @@ export function DashboardShell({ title, navItems, children }: DashboardShellProp
           </Button>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-6">{children}</main>
+        <main className="w-full flex-1 p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

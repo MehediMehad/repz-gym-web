@@ -22,7 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-screen bg-zinc-950 font-sans text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+      <body className="bg-background text-foreground selection:bg-primary/25 selection:text-foreground min-h-screen font-sans antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

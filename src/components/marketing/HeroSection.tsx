@@ -31,7 +31,7 @@ export function HeroSection({ gym }: HeroSectionProps) {
     <section className="relative overflow-hidden border-b py-20 sm:py-28">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.14),transparent_60%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,87,34,0.16),transparent_60%)]"
       />
       <div className="relative mx-auto max-w-6xl px-6">
         <div className="max-w-3xl space-y-6">
