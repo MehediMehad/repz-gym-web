@@ -108,9 +108,9 @@ export function JoinNowForm({ plans, paymentMethods, initialPlanSlug }: JoinNowF
       const payload: Record<string, unknown> = {
         fullName: fullName.trim(),
         phone: phone.trim(),
+        email: email.trim().toLowerCase(),
         planSlug,
         paymentOption,
-        ...(email.trim() ? { email: email.trim() } : {}),
         ...(address.trim() ? { address: address.trim() } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       };
@@ -256,10 +256,11 @@ export function JoinNowForm({ plans, paymentMethods, initialPlanSlug }: JoinNowF
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="join-email">Email (optional)</Label>
+                <Label htmlFor="join-email">Email *</Label>
                 <Input
                   id="join-email"
                   type="email"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="rahim@example.com"
