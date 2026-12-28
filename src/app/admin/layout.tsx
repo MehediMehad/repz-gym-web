@@ -9,6 +9,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const navItems: NavItem[] = [
     { href: '/admin', label: 'Overview' },
+    { href: '/admin/members', label: 'Members' },
+    { href: '/admin/plans', label: 'Plans' },
+    { href: '/admin/payments', label: 'Payments' },
     ...(user?.role === 'OWNER'
       ? [
           { href: '/admin/team', label: 'Team & Members' },
