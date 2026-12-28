@@ -566,7 +566,6 @@ export default function AdminPaymentsPage() {
           </div>
         </form>
       </Dialog>
-
     </div>
   );
 }
