@@ -9,7 +9,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const navItems: NavItem[] = [
     { href: '/admin', label: 'Overview' },
-    ...(user?.role === 'OWNER' ? [{ href: '/admin/users', label: 'Users & Roles' }] : []),
+    ...(user?.role === 'OWNER'
+      ? [
+          { href: '/admin/users', label: 'Users & Roles' },
+          { href: '/admin/settings', label: 'Gym & Payment Settings' },
+        ]
+      : []),
   ];
 
   return (
