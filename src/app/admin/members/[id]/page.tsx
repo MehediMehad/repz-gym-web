@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Archive, ArrowLeft, Loader2, RefreshCw } from 'lucide-react';
+import { Archive, ArrowLeft, KeyRound, Loader2, QrCode, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/select';
 import { ApiClientError, apiRequest } from '@/lib/api';
 import type { MemberDetail, MembershipPlanItem } from '@/types/core';
+import type { PortalCredentials } from '@/types/phase4';
 
 export default function AdminMemberDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,6 +33,8 @@ export default function AdminMemberDetailPage() {
   const [isRenewOpen, setIsRenewOpen] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [portalCreds, setPortalCreds] = useState<PortalCredentials | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const fetchMember = useCallback(async () => {
     try {
@@ -99,6 +102,33 @@ export default function AdminMemberDetailPage() {
     }
   }
 
+  async function handlePortalAccess() {
+    setError(null);
+    try {
+      const res = await apiRequest<PortalCredentials>(`/members/${id}/portal-access`, {
+        method: 'POST',
+      });
+      setPortalCreds(res.data);
+      await fetchMember();
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError ? err.message : 'Failed to generate portal credentials.'
+      );
+    }
+  }
+
+  async function handleRegenerateQr() {
+    setError(null);
+    setNotice(null);
+    try {
+      await apiRequest(`/members/${id}/regenerate-qr`, { method: 'POST' });
+      setNotice('QR pass regenerated. The previous QR code is now invalid.');
+      await fetchMember();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Failed to regenerate QR token.');
+    }
+  }
+
   if (isLoading) {
     return <p className="text-muted-foreground text-sm">Loading member profile...</p>;
   }
@@ -149,6 +179,18 @@ export default function AdminMemberDetailPage() {
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             Assign / Renew Plan
           </Button>
+          {isOwner && (
+            <>
+              <Button variant="outline" onClick={() => void handlePortalAccess()}>
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                Portal Login
+              </Button>
+              <Button variant="outline" onClick={() => void handleRegenerateQr()}>
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+                Regenerate QR
+              </Button>
+            </>
+          )}
           {isOwner && member.status !== 'ARCHIVED' && (
             <Button variant="outline" onClick={() => void handleArchive()}>
               <Archive className="h-4 w-4" aria-hidden="true" />
@@ -157,6 +199,12 @@ export default function AdminMemberDetailPage() {
           )}
         </div>
       </div>
+
+      {notice && (
+        <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-300">
+          {notice}
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="text-destructive text-sm">
@@ -335,6 +383,46 @@ export default function AdminMemberDetailPage() {
             </Button>
           </div>
         </form>
+      </Dialog>
+      <Dialog
+        open={Boolean(portalCreds)}
+        onOpenChange={(open) => {
+          if (!open) setPortalCreds(null);
+        }}
+        title={portalCreds?.isReset ? 'Portal Password Reset' : 'Portal Account Ready'}
+        description="Copy and share these one-time credentials with the member. The password will not be shown again."
+      >
+        {portalCreds && (
+          <div className="space-y-4">
+            <div className="bg-background/70 space-y-3 rounded-xl border p-4 text-sm">
+              <div>
+                <p className="text-muted-foreground text-xs">Login Email</p>
+                <p className="font-mono font-semibold">{portalCreds.email}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground text-xs">Temporary Password</p>
+                <p className="text-primary font-mono text-lg font-bold">
+                  {portalCreds.temporaryPassword}
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void navigator.clipboard
+                    .writeText(
+                      `Repz Gym Member Portal\nEmail: ${portalCreds.email}\nPassword: ${portalCreds.temporaryPassword}`
+                    )
+                    .catch(() => undefined);
+                }}
+              >
+                Copy Details
+              </Button>
+              <Button onClick={() => setPortalCreds(null)}>Done</Button>
+            </div>
+          </div>
+        )}
       </Dialog>
     </div>
   );

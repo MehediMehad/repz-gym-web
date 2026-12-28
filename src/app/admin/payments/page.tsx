@@ -21,6 +21,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ApiClientError, apiRequest } from '@/lib/api';
 import type { PaginatedResult } from '@/types/auth';
 import type { MemberListItem, PaymentItem, PaymentMethod } from '@/types/core';
+import type { PortalCredentials } from '@/types/phase4';
 
 type Tab = 'QUEUE' | 'ALL';
 
@@ -40,6 +41,9 @@ export default function AdminPaymentsPage() {
   // Reject modal
   const [rejectTarget, setRejectTarget] = useState<PaymentItem | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+
+  // One-time Portal Credentials modal (Option 1 auto-provisioning)
+  const [portalCreds, setPortalCreds] = useState<PortalCredentials | null>(null);
 
   // Manual payment modal
   const [manualOpen, setManualOpen] = useState(false);
@@ -111,11 +115,17 @@ export default function AdminPaymentsPage() {
     setBusyId(payment.id);
     setFeedback(null);
     try {
-      await apiRequest(`/payments/${payment.id}/confirm`, { method: 'POST' });
+      const res = await apiRequest<{
+        payment: PaymentItem;
+        portalCredentials: PortalCredentials | null;
+      }>(`/payments/${payment.id}/confirm`, { method: 'POST' });
       setFeedback({
         type: 'ok',
         text: `Confirmed ৳${payment.amount.toLocaleString('en-BD')} from ${payment.member.fullName}. Membership is now ACTIVE.`,
       });
+      if (res.data.portalCredentials) {
+        setPortalCreds(res.data.portalCredentials);
+      }
       await loadData();
     } catch (err) {
       setFeedback({
@@ -565,6 +575,47 @@ export default function AdminPaymentsPage() {
             </Button>
           </div>
         </form>
+      </Dialog>
+      {/* One-Time Portal Credentials Modal */}
+      <Dialog
+        open={Boolean(portalCreds)}
+        onOpenChange={(open) => {
+          if (!open) setPortalCreds(null);
+        }}
+        title="Member Portal Account Created"
+        description="Copy these credentials now and share them with the member via WhatsApp. The password will not be shown again."
+      >
+        {portalCreds && (
+          <div className="space-y-4">
+            <div className="bg-background/70 space-y-3 rounded-xl border p-4 text-sm">
+              <div>
+                <p className="text-muted-foreground text-xs">Login Email</p>
+                <p className="font-mono font-semibold">{portalCreds.email}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground text-xs">Temporary Password</p>
+                <p className="text-primary font-mono text-lg font-bold">
+                  {portalCreds.temporaryPassword}
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  void navigator.clipboard
+                    .writeText(
+                      `Repz Gym Member Portal\nEmail: ${portalCreds.email}\nPassword: ${portalCreds.temporaryPassword}`
+                    )
+                    .catch(() => undefined);
+                }}
+              >
+                Copy Details
+              </Button>
+              <Button onClick={() => setPortalCreds(null)}>Done</Button>
+            </div>
+          </div>
+        )}
       </Dialog>
     </div>
   );
