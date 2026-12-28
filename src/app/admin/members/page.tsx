@@ -107,7 +107,7 @@ export default function AdminMembersPage() {
         body: {
           fullName: fullName.trim(),
           phone: phone.trim(),
-          email: email.trim() || undefined,
+          email: email.trim().toLowerCase(),
           address: address.trim() || undefined,
           planId: planId || undefined,
         },
@@ -290,10 +290,11 @@ export default function AdminMembersPage() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="m-email">Email (optional)</Label>
+            <Label htmlFor="m-email">Email *</Label>
             <Input
               id="m-email"
               type="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="rahim@example.com"
