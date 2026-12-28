@@ -5,7 +5,8 @@ import { Loader2, UserPlus } from 'lucide-react';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -20,10 +21,11 @@ import type { AuthUser, PaginatedResult, UserRole } from '@/types/auth';
 
 type CreatableRole = Exclude<UserRole, 'OWNER'>;
 
-export default function AdminUsersPage() {
+export default function AdminTeamPage() {
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -31,7 +33,7 @@ export default function AdminUsersPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<CreatableRole>('MANAGER');
+  const [role, setRole] = useState<CreatableRole>('MEMBER');
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -69,6 +71,20 @@ export default function AdminUsersPage() {
     };
   }, []);
 
+  function resetForm() {
+    setFullName('');
+    setEmail('');
+    setPhone('');
+    setPassword('');
+    setRole('MEMBER');
+    setFormError(null);
+  }
+
+  function handleOpenModal() {
+    resetForm();
+    setIsModalOpen(true);
+  }
+
   async function handleCreateUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
@@ -77,13 +93,10 @@ export default function AdminUsersPage() {
     try {
       await apiRequest<{ user: AuthUser }>('/users', {
         method: 'POST',
-        body: { fullName, email, phone: phone || undefined, password, role },
+        body: { fullName, email, phone: phone.trim(), password, role },
       });
-      setFullName('');
-      setEmail('');
-      setPhone('');
-      setPassword('');
-      setRole('MANAGER');
+      resetForm();
+      setIsModalOpen(false);
       await fetchUsers();
     } catch (err) {
       setFormError(err instanceof ApiClientError ? err.message : 'Failed to create user.');
@@ -107,102 +120,117 @@ export default function AdminUsersPage() {
   return (
     <RoleGuard allowedRoles={['OWNER']}>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Team &amp; Members</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Owner-only management for Manager, Trainer, and Member accounts.
-          </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Team &amp; Members</h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Owner-only management for Manager, Trainer, and Member accounts.
+            </p>
+          </div>
+
+          <Button onClick={handleOpenModal} className="w-full sm:w-auto">
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            Create Account
+          </Button>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <UserPlus className="text-primary h-4 w-4" aria-hidden="true" />
-              Create User Account
-            </CardTitle>
-            <CardDescription>
-              Passwords require 10+ characters with uppercase, lowercase, and a number.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={(e) => void handleCreateUser(e)} className="grid gap-4 sm:grid-cols-2">
-              {formError && (
-                <p
-                  role="alert"
-                  className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm sm:col-span-2"
-                >
-                  {formError}
-                </p>
-              )}
+        <Dialog
+          open={isModalOpen}
+          onOpenChange={setIsModalOpen}
+          title="Create User Account"
+          description="Passwords require 10+ characters with uppercase, lowercase, and a number."
+          className="max-w-2xl"
+        >
+          <form onSubmit={(e) => void handleCreateUser(e)} className="grid gap-4 sm:grid-cols-2">
+            {formError && (
+              <p
+                role="alert"
+                className="border-destructive/40 bg-destructive/10 text-destructive rounded-md border p-3 text-sm sm:col-span-2"
+              >
+                {formError}
+              </p>
+            )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="user-name">Full Name</Label>
-                <Input
-                  id="user-name"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Tariq Ahmed"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="user-name">Full Name</Label>
+              <Input
+                id="user-name"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Tariq Ahmed"
+              />
+            </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="user-email">Email</Label>
-                <Input
-                  id="user-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="manager@repzgym.com"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="user-email">Email</Label>
+              <Input
+                id="user-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="manager@repzgym.com"
+              />
+            </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="user-phone">Phone (optional)</Label>
-                <Input
-                  id="user-phone"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+8801XXXXXXXXX"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="user-phone">Phone (WhatsApp)</Label>
+              <Input
+                id="user-phone"
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="017XXXXXXXX (WhatsApp)"
+              />
+              <p className="text-muted-foreground text-xs">
+                Please provide an active WhatsApp number.
+              </p>
+            </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="user-role">Role</Label>
-                <Select value={role} onValueChange={(v) => setRole(v as CreatableRole)}>
-                  <SelectTrigger id="user-role">
-                    <SelectValue placeholder="Select a role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="MANAGER">Manager / Receptionist</SelectItem>
-                    <SelectItem value="TRAINER">Trainer</SelectItem>
-                    <SelectItem value="MEMBER">Gym Member</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="user-role">Role</Label>
+              <Select value={role} onValueChange={(v) => setRole(v as CreatableRole)}>
+                <SelectTrigger id="user-role">
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="MEMBER">Gym Member</SelectItem>
+                  <SelectItem value="TRAINER">Trainer</SelectItem>
+                  <SelectItem value="MANAGER">Manager / Receptionist</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="user-password">Temporary Password</Label>
-                <Input
-                  id="user-password"
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 10 characters"
-                />
-              </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="user-password">Temporary Password</Label>
+              <Input
+                id="user-password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 10 characters"
+              />
+            </div>
 
-              <div className="sm:col-span-2">
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  Create Account
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+            <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsModalOpen(false)}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                Create Account
+              </Button>
+            </div>
+          </form>
+        </Dialog>
 
         <Card>
           <CardHeader>
@@ -236,7 +264,9 @@ export default function AdminUsersPage() {
                         <td className="py-3 pr-4 font-medium">{item.fullName}</td>
                         <td className="text-muted-foreground py-3 pr-4">{item.email}</td>
                         <td className="py-3 pr-4">
-                          <Badge variant="secondary">{item.role}</Badge>
+                          <Badge variant={item.role === 'OWNER' ? 'brand' : 'secondary'}>
+                            {item.role}
+                          </Badge>
                         </td>
                         <td className="py-3 pr-4">
                           <Badge variant={item.isActive ? 'success' : 'destructive'}>
