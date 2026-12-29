@@ -163,8 +163,8 @@ export default function AdminMembersPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void fetchMembers(search, statusFilter);
                 }}
-                placeholder="Search name, phone, code..."
-                className="w-full pl-9 sm:w-64"
+                placeholder="Search name, phone, email, code..."
+                className="w-full pl-9 sm:w-72"
               />
             </div>
 
@@ -211,6 +211,7 @@ export default function AdminMembersPage() {
                   <tr>
                     <th className="py-2 pr-4">Member</th>
                     <th className="py-2 pr-4">Phone / WhatsApp</th>
+                    <th className="py-2 pr-4">Email</th>
                     <th className="py-2 pr-4">Plan</th>
                     <th className="py-2 pr-4">Due</th>
                     <th className="py-2 pr-4">Status</th>
@@ -227,6 +228,9 @@ export default function AdminMembersPage() {
                         </p>
                       </td>
                       <td className="text-muted-foreground py-3 pr-4">{member.phone}</td>
+                      <td className="text-muted-foreground py-3 pr-4 text-xs">
+                        {member.email ?? '—'}
+                      </td>
                       <td className="py-3 pr-4">
                         {member.currentMembership ? member.currentMembership.planName : '—'}
                       </td>
