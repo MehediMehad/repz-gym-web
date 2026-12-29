@@ -6,9 +6,9 @@ import { QrScannerPanel } from '@/components/attendance/QrScannerPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { ApiClientError, apiRequest } from '@/lib/api';
 import type { AdminAttendanceList, AttendanceScanResult } from '@/types/phase4';
 
@@ -111,21 +111,13 @@ export default function AdminAttendancePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="att-date" className="text-xs whitespace-nowrap">
-              View Date
-            </Label>
-            <Input
-              id="att-date"
-              type="date"
-              value={selectedDate}
-              onChange={(e) => {
-                setSelectedDate(e.target.value);
-                void loadList(e.target.value);
-              }}
-              className="w-40"
-            />
-          </div>
+          <DatePicker
+            value={selectedDate}
+            onChange={(nextDate) => {
+              setSelectedDate(nextDate);
+              void loadList(nextDate);
+            }}
+          />
 
           <Button onClick={handleOpenModal}>
             <QrCode className="h-4 w-4" aria-hidden="true" />
