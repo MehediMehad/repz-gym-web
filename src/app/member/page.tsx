@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarCheck, Clock, CreditCard, Wallet } from 'lucide-react';
-import { QrPassCard } from '@/components/member/QrPassCard';
+import { CalendarCheck, Clock, CreditCard, QrCode, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,9 +54,17 @@ export default function MemberDashboardPage() {
           <h1 className="text-2xl font-bold tracking-tight">Welcome, {member.fullName}</h1>
           <p className="text-muted-foreground mt-1 font-mono text-xs">{member.memberCode}</p>
         </div>
-        <Button asChild>
-          <Link href="/member/payments">Renew / Submit Payment</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/member/attendance">
+              <QrCode className="h-4 w-4" aria-hidden="true" />
+              Attendance &amp; QR Pass
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/member/payments">Renew / Submit Payment</Link>
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -108,69 +115,57 @@ export default function MemberDashboardPage() {
         </Card>
       </div>
 
-      <div className="grid items-stretch gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1">
-          <QrPassCard
-            qrToken={member.qrToken}
-            fullName={member.fullName}
-            memberCode={member.memberCode}
-            status={member.status}
-            planName={currentMembership?.planName}
-          />
-        </div>
-
-        <Card className="flex flex-col lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-base">Membership Overview</CardTitle>
-            <CardDescription>Your current subscription and assigned trainer info.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 space-y-4 text-sm">
-            <div className="bg-background/60 grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
-              <div>
-                <p className="text-muted-foreground text-xs">Current Plan</p>
-                <p className="font-semibold">{currentMembership?.planName ?? 'No active plan'}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs">Status</p>
-                <Badge
-                  variant={
-                    currentMembership?.status === 'ACTIVE'
-                      ? 'success'
-                      : currentMembership?.status === 'PENDING'
-                        ? 'warning'
-                        : 'secondary'
-                  }
-                  className="mt-1"
-                >
-                  {currentMembership?.status ?? 'NONE'}
-                </Badge>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs">Expiry Date</p>
-                <p className="font-medium">
-                  {currentMembership
-                    ? new Date(currentMembership.expiryDate).toLocaleDateString()
-                    : '—'}
-                </p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs">Last Check-In</p>
-                <p className="font-medium">
-                  {member.lastCheckInAt ? new Date(member.lastCheckInAt).toLocaleString() : 'Never'}
-                </p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs">Assigned Trainer</p>
-                <p className="font-medium">{member.trainer?.fullName ?? 'Not assigned yet'}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground text-xs">Pending Verifications</p>
-                <p className="font-medium">{summary.pendingPaymentsCount}</p>
-              </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Membership Overview</CardTitle>
+          <CardDescription>Your current subscription and assigned trainer info.</CardDescription>
+        </CardHeader>
+        <CardContent className="text-sm">
+          <div className="bg-background/60 grid gap-4 rounded-xl border p-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <p className="text-muted-foreground text-xs">Current Plan</p>
+              <p className="font-semibold">{currentMembership?.planName ?? 'No active plan'}</p>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Status</p>
+              <Badge
+                variant={
+                  currentMembership?.status === 'ACTIVE'
+                    ? 'success'
+                    : currentMembership?.status === 'PENDING'
+                      ? 'warning'
+                      : 'secondary'
+                }
+                className="mt-1"
+              >
+                {currentMembership?.status ?? 'NONE'}
+              </Badge>
+            </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Expiry Date</p>
+              <p className="font-medium">
+                {currentMembership
+                  ? new Date(currentMembership.expiryDate).toLocaleDateString()
+                  : '—'}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Last Check-In</p>
+              <p className="font-medium">
+                {member.lastCheckInAt ? new Date(member.lastCheckInAt).toLocaleString() : 'Never'}
+              </p>
+            </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Assigned Trainer</p>
+              <p className="font-medium">{member.trainer?.fullName ?? 'Not assigned yet'}</p>
+            </div>
+            <div>
+              <p className="text-muted-foreground text-xs">Pending Verifications</p>
+              <p className="font-medium">{summary.pendingPaymentsCount}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
