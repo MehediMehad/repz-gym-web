@@ -209,8 +209,7 @@ export default function AdminMembersPage() {
               <table className="w-full text-left text-sm">
                 <thead className="text-muted-foreground border-b text-xs uppercase">
                   <tr>
-                    <th className="py-2 pr-4">Member Code</th>
-                    <th className="py-2 pr-4">Name</th>
+                    <th className="py-2 pr-4">Member</th>
                     <th className="py-2 pr-4">Phone / WhatsApp</th>
                     <th className="py-2 pr-4">Plan</th>
                     <th className="py-2 pr-4">Due</th>
@@ -221,8 +220,12 @@ export default function AdminMembersPage() {
                 <tbody className="divide-y">
                   {members.map((member) => (
                     <tr key={member.id}>
-                      <td className="py-3 pr-4 font-mono text-xs">{member.memberCode}</td>
-                      <td className="py-3 pr-4 font-medium">{member.fullName}</td>
+                      <td className="py-3 pr-4">
+                        <p className="font-medium">{member.fullName}</p>
+                        <p className="text-muted-foreground font-mono text-xs">
+                          {member.memberCode}
+                        </p>
+                      </td>
                       <td className="text-muted-foreground py-3 pr-4">{member.phone}</td>
                       <td className="py-3 pr-4">
                         {member.currentMembership ? member.currentMembership.planName : '—'}
