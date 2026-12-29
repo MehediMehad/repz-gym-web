@@ -1,19 +1,13 @@
 'use client';
 
 import { RoleGuard } from '@/components/auth/RoleGuard';
-import { DashboardShell, type NavItem } from '@/components/layout/DashboardShell';
-
-const navItems: NavItem[] = [
-  { href: '/member', label: 'Overview' },
-  { href: '/member/payments', label: 'Payments & Renew' },
-  { href: '/member/attendance', label: 'Attendance' },
-  { href: '/member/profile', label: 'Profile & Password' },
-];
+import { DashboardShell } from '@/components/layout/DashboardShell';
+import { MEMBER_NAV_ITEMS } from '@/constants/navigation';
 
 export default function MemberLayout({ children }: { children: React.ReactNode }) {
   return (
     <RoleGuard allowedRoles={['MEMBER']}>
-      <DashboardShell title="Member Portal" navItems={navItems}>
+      <DashboardShell title="Member Portal" navItems={[...MEMBER_NAV_ITEMS]}>
         {children}
       </DashboardShell>
     </RoleGuard>

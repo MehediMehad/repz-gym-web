@@ -11,9 +11,18 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Repz Gym — Smart Gym Management & Automation',
+  title: {
+    default: 'Repz Gym — Smart Gym Management & Automation',
+    template: '%s | Repz Gym',
+  },
   description:
     'Single-gym management website, member portal, manual bKash/Nagad verification, QR attendance, and automation platform.',
+  openGraph: {
+    title: 'Repz Gym — Smart Gym Management & Automation',
+    description:
+      'Join Repz Gym online with personal bKash/Nagad verification, QR attendance pass, and smart member portal.',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({

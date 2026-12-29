@@ -132,9 +132,7 @@ export default function AdminSettingsPage() {
       });
       toast.success('Personal bKash & Nagad settings updated.');
     } catch (err) {
-      toast.error(
-        err instanceof ApiClientError ? err.message : 'Failed to save payment settings.'
-      );
+      toast.error(err instanceof ApiClientError ? err.message : 'Failed to save payment settings.');
     } finally {
       setSavingPayment(false);
     }

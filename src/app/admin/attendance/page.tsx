@@ -1,9 +1,21 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { AlertCircle, Loader2, Pencil, QrCode, Search, UserCheck } from 'lucide-react';
 import { toast } from 'sonner';
-import { QrScannerPanel } from '@/components/attendance/QrScannerPanel';
+
+const QrScannerPanel = dynamic(
+  () => import('@/components/attendance/QrScannerPanel').then((mod) => mod.QrScannerPanel),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bg-background/60 text-muted-foreground flex min-h-64 items-center justify-center rounded-xl border text-sm">
+        Loading scanner...
+      </div>
+    ),
+  }
+);
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -242,9 +254,7 @@ export default function AdminAttendancePage() {
 
       <Card>
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="text-base">
-            Attendance Log — {data?.date ?? selectedDate}
-          </CardTitle>
+          <CardTitle className="text-base">Attendance Log — {data?.date ?? selectedDate}</CardTitle>
 
           <form
             onSubmit={(e) => {
@@ -373,9 +383,7 @@ export default function AdminAttendancePage() {
         }}
         title="Update Check-In / Check-Out"
         description={
-          editTarget
-            ? `${editTarget.member.fullName} (${editTarget.member.memberCode})`
-            : undefined
+          editTarget ? `${editTarget.member.fullName} (${editTarget.member.memberCode})` : undefined
         }
         className="max-w-md"
       >
@@ -404,7 +412,9 @@ export default function AdminAttendancePage() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setEditCheckOutTime(toLocalTimeInputValue(new Date().toISOString()))}
+                  onClick={() =>
+                    setEditCheckOutTime(toLocalTimeInputValue(new Date().toISOString()))
+                  }
                   className="text-primary text-xs font-medium hover:underline"
                 >
                   Set Now

@@ -1,0 +1,31 @@
+import type { NavItem } from '@/components/layout/DashboardShell';
+import type { UserRole } from '@/types/auth';
+
+export const ADMIN_BASE_NAV_ITEMS: readonly NavItem[] = [
+  { href: '/admin', label: 'Overview' },
+  { href: '/admin/attendance', label: 'Attendance' },
+  { href: '/admin/members', label: 'Members' },
+  { href: '/admin/plans', label: 'Plans' },
+  { href: '/admin/payments', label: 'Payments' },
+];
+
+export const ADMIN_OWNER_NAV_ITEMS: readonly NavItem[] = [
+  { href: '/admin/team', label: 'Team & Members' },
+  { href: '/admin/settings', label: 'Gym & Payment Settings' },
+];
+
+export function getAdminNavItems(role?: UserRole): NavItem[] {
+  if (role === 'OWNER') {
+    return [...ADMIN_BASE_NAV_ITEMS, ...ADMIN_OWNER_NAV_ITEMS];
+  }
+  return [...ADMIN_BASE_NAV_ITEMS];
+}
+
+export const MEMBER_NAV_ITEMS: readonly NavItem[] = [
+  { href: '/member', label: 'Overview' },
+  { href: '/member/payments', label: 'Payments & Renew' },
+  { href: '/member/attendance', label: 'Attendance' },
+  { href: '/member/profile', label: 'Profile & Password' },
+];
+
+export const TRAINER_NAV_ITEMS: readonly NavItem[] = [{ href: '/trainer', label: 'My Workspace' }];

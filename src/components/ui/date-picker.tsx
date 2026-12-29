@@ -49,9 +49,7 @@ export function DatePicker({
           )}
         >
           <CalendarIcon className="text-primary h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>
-            {selectedDate ? format(selectedDate, 'MMMM d') : placeholder}
-          </span>
+          <span>{selectedDate ? format(selectedDate, 'MMMM d') : placeholder}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-auto p-3">

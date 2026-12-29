@@ -1,8 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { QrCode } from 'lucide-react';
-import { QrPassCard } from '@/components/member/QrPassCard';
+
+const QrPassCard = dynamic(
+  () => import('@/components/member/QrPassCard').then((mod) => mod.QrPassCard),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="bg-muted/40 flex h-72 items-center justify-center rounded-xl text-sm">
+        Generating QR pass...
+      </div>
+    ),
+  }
+);
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -51,11 +63,7 @@ export default function MemberAttendancePage() {
           </p>
         </div>
 
-        <Button
-          onClick={() => setQrOpen(true)}
-          disabled={!dashboard}
-          className="w-full sm:w-auto"
-        >
+        <Button onClick={() => setQrOpen(true)} disabled={!dashboard} className="w-full sm:w-auto">
           <QrCode className="h-4 w-4" aria-hidden="true" />
           Show QR Pass
         </Button>
