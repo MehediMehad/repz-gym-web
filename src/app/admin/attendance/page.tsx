@@ -1,7 +1,8 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, QrCode, UserCheck, X } from 'lucide-react';
+import { AlertCircle, Loader2, QrCode, UserCheck } from 'lucide-react';
+import { toast } from 'sonner';
 import { QrScannerPanel } from '@/components/attendance/QrScannerPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,20 +13,12 @@ import { Input } from '@/components/ui/input';
 import { ApiClientError, apiRequest } from '@/lib/api';
 import type { AdminAttendanceList, AttendanceScanResult } from '@/types/phase4';
 
-interface PageAlert {
-  type: 'success' | 'warning' | 'error';
-  title: string;
-  message: string;
-  memberLine?: string;
-}
-
 export default function AdminAttendancePage() {
   const [data, setData] = useState<AdminAttendanceList | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [busy, setBusy] = useState(false);
-  const [pageAlert, setPageAlert] = useState<PageAlert | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
 
   const loadList = useCallback(async (date?: string) => {
@@ -35,11 +28,7 @@ export default function AdminAttendancePage() {
       setData(res.data);
       if (!date) setSelectedDate(res.data.date);
     } catch (err) {
-      setPageAlert({
-        type: 'error',
-        title: 'Error',
-        message: err instanceof ApiClientError ? err.message : 'Failed to load attendance.',
-      });
+      toast.error(err instanceof ApiClientError ? err.message : 'Failed to load attendance.');
     }
   }, []);
 
@@ -53,11 +42,7 @@ export default function AdminAttendancePage() {
         setSelectedDate(res.data.date);
       } catch (err) {
         if (active) {
-          setPageAlert({
-            type: 'error',
-            title: 'Error',
-            message: err instanceof ApiClientError ? err.message : 'Failed to load attendance.',
-          });
+          toast.error(err instanceof ApiClientError ? err.message : 'Failed to load attendance.');
         }
       }
     })();
@@ -68,38 +53,18 @@ export default function AdminAttendancePage() {
 
   const handleAttendanceSuccess = useCallback(
     async (result: AttendanceScanResult, message: string) => {
-      const memberLine = `${result.member.fullName} (${result.member.memberCode})${
+      const description = `${result.member.fullName} (${result.member.memberCode})${
         result.warning ? ` • ${result.warning}` : ''
       }`;
 
       if (result.outcome === 'CHECKED_IN') {
-        setPageAlert({
-          type: 'success',
-          title: 'Checked In',
-          message,
-          memberLine,
-        });
+        toast.success('Checked In', { description });
       } else if (result.outcome === 'CHECKED_OUT') {
-        setPageAlert({
-          type: 'success',
-          title: 'Checked Out',
-          message,
-          memberLine,
-        });
+        toast.success('Checked Out', { description });
       } else if (result.outcome === 'ALREADY_CHECKED_IN') {
-        setPageAlert({
-          type: 'warning',
-          title: 'Already Checked In',
-          message,
-          memberLine,
-        });
+        toast.warning('Already Checked In', { description: message });
       } else {
-        setPageAlert({
-          type: 'warning',
-          title: 'Already Completed',
-          message,
-          memberLine,
-        });
+        toast.warning('Already Completed', { description: message });
       }
 
       // Close modal immediately after processing so the scanner stops and can't double-submit.
@@ -124,7 +89,7 @@ export default function AdminAttendancePage() {
       } catch (err) {
         const message = err instanceof ApiClientError ? err.message : 'QR scan failed.';
         setIsCheckInOpen(false);
-        setPageAlert({ type: 'error', title: 'Check-In Blocked', message });
+        toast.error('Check-In Blocked', { description: message });
       } finally {
         setBusy(false);
       }
@@ -181,44 +146,6 @@ export default function AdminAttendancePage() {
           </Button>
         </div>
       </div>
-
-      {pageAlert && (
-        <div
-          role="alert"
-          className={`flex items-start justify-between gap-3 rounded-xl border p-4 text-sm ${
-            pageAlert.type === 'success'
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-              : pageAlert.type === 'warning'
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                : 'border-destructive/40 bg-destructive/10 text-destructive'
-          }`}
-        >
-          <div className="flex items-start gap-2.5">
-            {pageAlert.type === 'success' ? (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            ) : pageAlert.type === 'warning' ? (
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            ) : (
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            )}
-            <div className="space-y-0.5">
-              <p className="font-semibold">{pageAlert.title}</p>
-              <p className="opacity-90">{pageAlert.message}</p>
-              {pageAlert.memberLine && (
-                <p className="font-mono text-xs opacity-80">{pageAlert.memberLine}</p>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setPageAlert(null)}
-            aria-label="Dismiss alert"
-            className="rounded p-1 opacity-70 transition hover:opacity-100"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>

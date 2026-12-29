@@ -1,7 +1,8 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, Save, Smartphone, Store } from 'lucide-react';
+import { Loader2, Save, Smartphone, Store } from 'lucide-react';
+import { toast } from 'sonner';
 import { RoleGuard } from '@/components/auth/RoleGuard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,7 +38,6 @@ export default function AdminSettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [savingGym, setSavingGym] = useState(false);
   const [savingPayment, setSavingPayment] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -76,10 +76,7 @@ export default function AdminSettingsPage() {
         });
       } catch (err) {
         if (active) {
-          setFeedback({
-            type: 'error',
-            text: err instanceof ApiClientError ? err.message : 'Failed to load settings.',
-          });
+          toast.error(err instanceof ApiClientError ? err.message : 'Failed to load settings.');
         }
       } finally {
         if (active) setIsLoading(false);
@@ -93,7 +90,6 @@ export default function AdminSettingsPage() {
 
   async function saveGymSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFeedback(null);
     setSavingGym(true);
     try {
       await apiRequest('/settings/gym', {
@@ -111,12 +107,9 @@ export default function AdminSettingsPage() {
           openHours: gym.openHours || null,
         },
       });
-      setFeedback({ type: 'ok', text: 'Gym website settings updated successfully.' });
+      toast.success('Gym website settings updated successfully.');
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof ApiClientError ? err.message : 'Failed to save gym settings.',
-      });
+      toast.error(err instanceof ApiClientError ? err.message : 'Failed to save gym settings.');
     } finally {
       setSavingGym(false);
     }
@@ -124,7 +117,6 @@ export default function AdminSettingsPage() {
 
   async function savePaymentSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFeedback(null);
     setSavingPayment(true);
     try {
       await apiRequest('/settings/payment', {
@@ -138,12 +130,11 @@ export default function AdminSettingsPage() {
           instructionsEn: payment.instructionsEn || null,
         },
       });
-      setFeedback({ type: 'ok', text: 'Personal bKash & Nagad settings updated.' });
+      toast.success('Personal bKash & Nagad settings updated.');
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof ApiClientError ? err.message : 'Failed to save payment settings.',
-      });
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Failed to save payment settings.'
+      );
     } finally {
       setSavingPayment(false);
     }
@@ -158,24 +149,6 @@ export default function AdminSettingsPage() {
             Owner-only controls for your public website details and personal bKash/Nagad numbers.
           </p>
         </div>
-
-        {feedback && (
-          <div
-            role="alert"
-            className={`flex items-center gap-2 rounded-lg border p-3 text-sm ${
-              feedback.type === 'ok'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-destructive/40 bg-destructive/10 text-destructive'
-            }`}
-          >
-            {feedback.type === 'ok' ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>{feedback.text}</span>
-          </div>
-        )}
 
         {isLoading ? (
           <div className="grid gap-6 xl:grid-cols-2">

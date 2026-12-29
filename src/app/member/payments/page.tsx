@@ -2,7 +2,8 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, Check, CheckCircle2, Copy, Loader2, Printer, RefreshCw } from 'lucide-react';
+import { Check, Copy, Loader2, Printer, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,7 +28,6 @@ export default function MemberPaymentsPage() {
   const [plans, setPlans] = useState<MemberDashboardData['availablePlans']>([]);
   const [methods, setMethods] = useState<PublicPaymentMethods | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
 
   const [renewOpen, setRenewOpen] = useState(false);
   const [planId, setPlanId] = useState('');
@@ -55,10 +55,7 @@ export default function MemberPaymentsPage() {
         setAmount(String(dashRes.data.availablePlans[0].price));
       }
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof ApiClientError ? err.message : 'Failed to load payments.',
-      });
+      toast.error(err instanceof ApiClientError ? err.message : 'Failed to load payments.');
     } finally {
       setIsLoading(false);
     }
@@ -83,10 +80,7 @@ export default function MemberPaymentsPage() {
         }
       } catch (err) {
         if (active) {
-          setFeedback({
-            type: 'error',
-            text: err instanceof ApiClientError ? err.message : 'Failed to load payments.',
-          });
+          toast.error(err instanceof ApiClientError ? err.message : 'Failed to load payments.');
         }
       } finally {
         if (active) setIsLoading(false);
@@ -127,10 +121,7 @@ export default function MemberPaymentsPage() {
       setSenderNumber('');
       setTrxId('');
       setNote('');
-      setFeedback({
-        type: 'ok',
-        text: 'Renewal payment submitted! It is now Pending Admin Verification.',
-      });
+      toast.success('Renewal payment submitted! Pending Admin Verification.');
       await loadData();
     } catch (err) {
       setFormError(err instanceof ApiClientError ? err.message : 'Failed to submit renewal.');
@@ -158,24 +149,6 @@ export default function MemberPaymentsPage() {
           Renew Membership
         </Button>
       </div>
-
-      {feedback && (
-        <div
-          role="alert"
-          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${
-            feedback.type === 'ok'
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-              : 'border-destructive/40 bg-destructive/10 text-destructive'
-          }`}
-        >
-          {feedback.type === 'ok' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-          ) : (
-            <AlertCircle className="h-4 w-4 shrink-0" />
-          )}
-          <span>{feedback.text}</span>
-        </div>
-      )}
 
       <Card>
         <CardHeader>

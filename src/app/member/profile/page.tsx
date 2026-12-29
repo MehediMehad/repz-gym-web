@@ -1,7 +1,8 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, KeyRound, Loader2, Save } from 'lucide-react';
+import { KeyRound, Loader2, Save } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,7 +17,6 @@ export default function MemberProfilePage() {
   const [address, setAddress] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPass, setSavingPass] = useState(false);
 
@@ -39,7 +39,6 @@ export default function MemberProfilePage() {
 
   async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFeedback(null);
     setSavingProfile(true);
     try {
       await apiRequest('/member/profile', {
@@ -47,12 +46,9 @@ export default function MemberProfilePage() {
         body: { fullName: fullName.trim(), address: address.trim() || null },
       });
       await refreshUser();
-      setFeedback({ type: 'ok', text: 'Profile updated successfully.' });
+      toast.success('Profile updated successfully.');
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof ApiClientError ? err.message : 'Failed to update profile.',
-      });
+      toast.error(err instanceof ApiClientError ? err.message : 'Failed to update profile.');
     } finally {
       setSavingProfile(false);
     }
@@ -60,7 +56,6 @@ export default function MemberProfilePage() {
 
   async function handlePasswordSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFeedback(null);
     setSavingPass(true);
     try {
       await apiRequest('/auth/change-password', {
@@ -69,16 +64,10 @@ export default function MemberProfilePage() {
       });
       setCurrentPassword('');
       setNewPassword('');
-      setFeedback({
-        type: 'ok',
-        text: 'Password updated! Please log in again with your new password.',
-      });
+      toast.success('Password updated! Please log in again.');
       await refreshUser();
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof ApiClientError ? err.message : 'Failed to update password.',
-      });
+      toast.error(err instanceof ApiClientError ? err.message : 'Failed to update password.');
     } finally {
       setSavingPass(false);
     }
@@ -92,24 +81,6 @@ export default function MemberProfilePage() {
           Update your contact address or change your portal password.
         </p>
       </div>
-
-      {feedback && (
-        <div
-          role="alert"
-          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${
-            feedback.type === 'ok'
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-              : 'border-destructive/40 bg-destructive/10 text-destructive'
-          }`}
-        >
-          {feedback.type === 'ok' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-          ) : (
-            <AlertCircle className="h-4 w-4 shrink-0" />
-          )}
-          <span>{feedback.text}</span>
-        </div>
-      )}
 
       <div className="grid items-stretch gap-6 xl:grid-cols-2">
         <Card>

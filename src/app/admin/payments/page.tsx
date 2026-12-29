@@ -2,7 +2,8 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Loader2, Plus, Printer, Search, XCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, Plus, Printer, Search, XCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,6 @@ export default function AdminPaymentsPage() {
   const [members, setMembers] = useState<MemberListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Reject modal
@@ -71,10 +71,7 @@ export default function AdminPaymentsPage() {
         setPayments(allRes.data.items);
         setMembers(mRes.data.items);
       } catch (err) {
-        setFeedback({
-          type: 'error',
-          text: err instanceof ApiClientError ? err.message : 'Failed to load payments.',
-        });
+        toast.error(err instanceof ApiClientError ? err.message : 'Failed to load payments.');
       } finally {
         setIsLoading(false);
       }
@@ -97,10 +94,7 @@ export default function AdminPaymentsPage() {
         setMembers(mRes.data.items);
       } catch (err) {
         if (active) {
-          setFeedback({
-            type: 'error',
-            text: err instanceof ApiClientError ? err.message : 'Failed to load payments.',
-          });
+          toast.error(err instanceof ApiClientError ? err.message : 'Failed to load payments.');
         }
       } finally {
         if (active) setIsLoading(false);
@@ -113,25 +107,20 @@ export default function AdminPaymentsPage() {
 
   async function handleConfirm(payment: PaymentItem) {
     setBusyId(payment.id);
-    setFeedback(null);
     try {
       const res = await apiRequest<{
         payment: PaymentItem;
         portalCredentials: PortalCredentials | null;
       }>(`/payments/${payment.id}/confirm`, { method: 'POST' });
-      setFeedback({
-        type: 'ok',
-        text: `Confirmed ৳${payment.amount.toLocaleString('en-BD')} from ${payment.member.fullName}. Membership is now ACTIVE.`,
-      });
+      toast.success(
+        `Confirmed ৳${payment.amount.toLocaleString('en-BD')} from ${payment.member.fullName}.`
+      );
       if (res.data.portalCredentials) {
         setPortalCreds(res.data.portalCredentials);
       }
       await loadData();
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof ApiClientError ? err.message : 'Failed to confirm payment.',
-      });
+      toast.error(err instanceof ApiClientError ? err.message : 'Failed to confirm payment.');
     } finally {
       setBusyId(null);
     }
@@ -141,24 +130,17 @@ export default function AdminPaymentsPage() {
     event.preventDefault();
     if (!rejectTarget) return;
     setBusyId(rejectTarget.id);
-    setFeedback(null);
     try {
       await apiRequest(`/payments/${rejectTarget.id}/reject`, {
         method: 'POST',
         body: { reason: rejectReason.trim() },
       });
-      setFeedback({
-        type: 'ok',
-        text: `Rejected payment from ${rejectTarget.member.fullName}.`,
-      });
+      toast.warning(`Rejected payment from ${rejectTarget.member.fullName}.`);
       setRejectTarget(null);
       setRejectReason('');
       await loadData();
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof ApiClientError ? err.message : 'Failed to reject payment.',
-      });
+      toast.error(err instanceof ApiClientError ? err.message : 'Failed to reject payment.');
     } finally {
       setBusyId(null);
     }
@@ -187,10 +169,7 @@ export default function AdminPaymentsPage() {
       setManualAmount('');
       setManualTrxId('');
       setManualNote('');
-      setFeedback({
-        type: 'ok',
-        text: 'Payment recorded as Pending Verification.',
-      });
+      toast.success('Payment recorded as Pending Verification.');
       await loadData();
     } catch (err) {
       setManualError(err instanceof ApiClientError ? err.message : 'Failed to record payment.');
@@ -220,24 +199,6 @@ export default function AdminPaymentsPage() {
           Record Payment
         </Button>
       </div>
-
-      {feedback && (
-        <div
-          role="alert"
-          className={`flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium ${
-            feedback.type === 'ok'
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-              : 'border-destructive/40 bg-destructive/10 text-destructive'
-          }`}
-        >
-          {feedback.type === 'ok' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          )}
-          <span>{feedback.text}</span>
-        </div>
-      )}
 
       <div className="flex items-center gap-2 border-b pb-3">
         <Button
