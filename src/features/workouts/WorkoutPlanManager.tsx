@@ -78,7 +78,7 @@ export function WorkoutPlanManager({
     setError(null);
     try {
       const [plansData, membersData] = await Promise.all([workoutsApi.list(), loadMembers()]);
-      setPlans(plansData.data);
+      setPlans(plansData.data.items);
       setMembers(membersData);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load workout plans.'));
@@ -93,7 +93,7 @@ export function WorkoutPlanManager({
       try {
         const [plansData, membersData] = await Promise.all([workoutsApi.list(), loadMembers()]);
         if (!active) return;
-        setPlans(plansData.data);
+        setPlans(plansData.data.items);
         setMembers(membersData);
         setError(null);
       } catch (err) {

@@ -17,6 +17,6 @@ export const trainerPortalApi = {
   },
 
   memberWorkout() {
-    return apiRequest<MemberWorkoutData | null>('/member/workout');
+    return apiRequest<{ workout: MemberWorkoutData | null }>('/member/workout');
   },
 };

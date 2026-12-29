@@ -17,7 +17,7 @@ export interface AssignMemberTrainerPayload {
 
 export const trainersApi = {
   list() {
-    return apiRequest<TrainerListItem[]>('/trainers');
+    return apiRequest<{ items: TrainerListItem[] }>('/trainers');
   },
 
   update(id: string, payload: UpdateTrainerPayload) {

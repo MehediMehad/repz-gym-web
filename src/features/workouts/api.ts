@@ -21,7 +21,7 @@ export interface AssignWorkoutPayload {
 
 export const workoutsApi = {
   list() {
-    return apiRequest<WorkoutPlanItem[]>('/workouts');
+    return apiRequest<{ items: WorkoutPlanItem[] }>('/workouts');
   },
 
   create(payload: CreateWorkoutPlanPayload) {

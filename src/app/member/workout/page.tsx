@@ -23,7 +23,7 @@ export default function MemberWorkoutPage() {
     setError(null);
     try {
       const res = await trainerPortalApi.memberWorkout();
-      setData(res.data);
+      setData(res.data.workout);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load your workout plan.'));
     } finally {
@@ -37,7 +37,7 @@ export default function MemberWorkoutPage() {
       try {
         const res = await trainerPortalApi.memberWorkout();
         if (!active) return;
-        setData(res.data);
+        setData(res.data.workout);
         setError(null);
       } catch (err) {
         if (!active) return;

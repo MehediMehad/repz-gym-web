@@ -60,7 +60,7 @@ export default function AdminTrainersPage() {
         trainersApi.list(),
         membersApi.list({ limit: 100 }),
       ]);
-      setTrainers(trainerData.data);
+      setTrainers(trainerData.data.items);
       setMembers(memberData.data.items);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load trainers.'));
@@ -78,7 +78,7 @@ export default function AdminTrainersPage() {
           membersApi.list({ limit: 100 }),
         ]);
         if (!active) return;
-        setTrainers(trainerData.data);
+        setTrainers(trainerData.data.items);
         setMembers(memberData.data.items);
         setError(null);
       } catch (err) {
