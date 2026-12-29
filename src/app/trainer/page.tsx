@@ -1,23 +1,230 @@
 'use client';
 
-import { useAuth } from '@/components/auth/AuthProvider';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import * as React from 'react';
+import Link from 'next/link';
+import { Dumbbell, NotebookPen, Users } from 'lucide-react';
+import { toast } from 'sonner';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { StatCard } from '@/components/shared/StatCard';
+import { StatusBadge } from '@/components/shared/StatusBadge';
+import { TableSkeleton } from '@/components/shared/TableSkeleton';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { trainerPortalApi } from '@/features/trainer-portal/api';
+import { getApiErrorMessage } from '@/lib/api';
+import { formatShortDate } from '@/lib/format';
+import type { TrainerDashboardData, TrainerDashboardMember } from '@/types/phase5';
 
 export default function TrainerDashboardPage() {
-  const { user } = useAuth();
+  const [data, setData] = React.useState<TrainerDashboardData | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const [noteTarget, setNoteTarget] = React.useState<TrainerDashboardMember | null>(null);
+  const [noteText, setNoteText] = React.useState('');
+  const [savingNote, setSavingNote] = React.useState(false);
+
+  const loadDashboard = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await trainerPortalApi.dashboard();
+      setData(res.data);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to load trainer workspace.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await trainerPortalApi.dashboard();
+        if (!active) return;
+        setData(res.data);
+        setError(null);
+      } catch (err) {
+        if (!active) return;
+        setError(getApiErrorMessage(err, 'Failed to load trainer workspace.'));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function openNoteModal(member: TrainerDashboardMember) {
+    setNoteTarget(member);
+    setNoteText(member.activeWorkout?.notes ?? '');
+  }
+
+  async function handleSaveNote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!noteTarget) return;
+    setSavingNote(true);
+    try {
+      await trainerPortalApi.updateMemberNote(noteTarget.id, noteText.trim());
+      toast.success('Progress note updated.');
+      setNoteTarget(null);
+      await loadDashboard();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to save progress note.'));
+    } finally {
+      setSavingNote(false);
+    }
+  }
+
+  const assignedCount = data?.members.length ?? 0;
+  const withWorkoutCount = data?.members.filter((m) => m.activeWorkout !== null).length ?? 0;
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight">Trainer Panel</h1>
+      <PageHeader
+        title={data ? `Welcome, ${data.trainer.fullName}` : 'Trainer Workspace'}
+        description={
+          data?.trainer.specialization || data?.trainer.schedule
+            ? [data.trainer.specialization, data.trainer.schedule].filter(Boolean).join(' • ')
+            : 'Manage your assigned members and track workout progress.'
+        }
+        actions={
+          <Button asChild>
+            <Link href="/trainer/workouts">
+              <Dumbbell className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              Manage Workouts
+            </Link>
+          </Button>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Assigned Members"
+          value={assignedCount}
+          icon={<Users className="h-4 w-4" aria-hidden="true" />}
+        />
+        <StatCard label="With Active Workout" value={withWorkoutCount} tone="success" />
+        <StatCard
+          label="Need Workout Plan"
+          value={Math.max(0, assignedCount - withWorkoutCount)}
+          tone="warning"
+        />
+      </div>
+
       <Card>
         <CardHeader>
-          <CardTitle>Welcome, {user?.fullName}</CardTitle>
-          <CardDescription>Trainer RBAC route is active and isolated.</CardDescription>
+          <CardTitle className="text-base">My Assigned Members</CardTitle>
         </CardHeader>
-        <CardContent className="text-muted-foreground text-sm">
-          Assigned members, workout plan builder, and progress tracking will be enabled in Phase 5.
+        <CardContent>
+          {loading ? (
+            <TableSkeleton rows={4} columns={5} />
+          ) : error ? (
+            <ErrorState message={error} onRetry={() => void loadDashboard()} />
+          ) : !data || data.members.length === 0 ? (
+            <EmptyState
+              title="No members assigned yet"
+              description="Once the Repz Gym admin assigns members to you, they will appear here."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-muted-foreground border-b text-xs uppercase">
+                  <tr>
+                    <th className="py-3 pr-4 font-medium">Member</th>
+                    <th className="py-3 pr-4 font-medium">Phone</th>
+                    <th className="py-3 pr-4 font-medium">Status</th>
+                    <th className="py-3 pr-4 font-medium">Last Check-In</th>
+                    <th className="py-3 pr-4 font-medium">Active Workout</th>
+                    <th className="py-3 text-right font-medium">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {data.members.map((m) => (
+                    <tr key={m.id} className="hover:bg-muted/30">
+                      <td className="py-3 pr-4">
+                        <p className="font-medium">{m.fullName}</p>
+                        <p className="text-muted-foreground text-xs">{m.memberCode}</p>
+                      </td>
+                      <td className="py-3 pr-4 text-xs">{m.phone}</td>
+                      <td className="py-3 pr-4">
+                        <StatusBadge status={m.status} />
+                      </td>
+                      <td className="text-muted-foreground py-3 pr-4 text-xs">
+                        {m.lastCheckInAt ? formatShortDate(m.lastCheckInAt) : 'Never'}
+                      </td>
+                      <td className="py-3 pr-4">
+                        {m.activeWorkout ? (
+                          <div>
+                            <p className="font-medium">{m.activeWorkout.title}</p>
+                            {m.activeWorkout.notes && (
+                              <p className="text-muted-foreground max-w-xs truncate text-xs">
+                                Note: {m.activeWorkout.notes}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">Not assigned</span>
+                        )}
+                      </td>
+                      <td className="py-3 text-right">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!m.activeWorkout}
+                          onClick={() => openNoteModal(m)}
+                        >
+                          <NotebookPen className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                          Note
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      <Dialog
+        open={Boolean(noteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setNoteTarget(null);
+        }}
+        title={noteTarget ? `Progress Note — ${noteTarget.fullName}` : 'Progress Note'}
+        description="Update coaching feedback or next-session targets visible to this member."
+        className="max-w-lg"
+      >
+        <form onSubmit={handleSaveNote} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="trainer-note-text">Notes</Label>
+            <Textarea
+              id="trainer-note-text"
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              placeholder="Write form cues, weight progression, or recovery advice..."
+              rows={4}
+              maxLength={600}
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setNoteTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={savingNote}>
+              {savingNote ? 'Saving...' : 'Save Note'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </div>
   );
 }

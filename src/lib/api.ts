@@ -13,6 +13,13 @@ export class ApiClientError extends Error {
   }
 }
 
+export function getApiErrorMessage(err: unknown, fallback = 'Something went wrong.'): string {
+  if (err instanceof ApiClientError || err instanceof Error) {
+    return err.message || fallback;
+  }
+  return fallback;
+}
+
 interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   timeoutMs?: number;

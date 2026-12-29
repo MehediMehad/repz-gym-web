@@ -1,0 +1,22 @@
+import { apiRequest } from '@/lib/api';
+import type { MemberWorkoutData, TrainerDashboardData } from '@/types/phase5';
+
+export const trainerPortalApi = {
+  dashboard() {
+    return apiRequest<TrainerDashboardData>('/trainer/dashboard');
+  },
+
+  updateMemberNote(memberId: string, notes: string) {
+    return apiRequest<{ id: string; notes: string; updatedAt: string }>(
+      `/trainer/members/${memberId}/notes`,
+      {
+        method: 'PATCH',
+        body: { notes },
+      }
+    );
+  },
+
+  memberWorkout() {
+    return apiRequest<MemberWorkoutData | null>('/member/workout');
+  },
+};

@@ -7,6 +7,9 @@ export const ADMIN_BASE_NAV_ITEMS: readonly NavItem[] = [
   { href: '/admin/members', label: 'Members' },
   { href: '/admin/plans', label: 'Plans' },
   { href: '/admin/payments', label: 'Payments' },
+  { href: '/admin/trainers', label: 'Trainers' },
+  { href: '/admin/workouts', label: 'Workouts' },
+  { href: '/admin/expenses', label: 'Expenses' },
 ];
 
 export const ADMIN_OWNER_NAV_ITEMS: readonly NavItem[] = [
@@ -23,9 +26,13 @@ export function getAdminNavItems(role?: UserRole): NavItem[] {
 
 export const MEMBER_NAV_ITEMS: readonly NavItem[] = [
   { href: '/member', label: 'Overview' },
+  { href: '/member/workout', label: 'My Workout' },
   { href: '/member/payments', label: 'Payments & Renew' },
   { href: '/member/attendance', label: 'Attendance' },
   { href: '/member/profile', label: 'Profile & Password' },
 ];
 
-export const TRAINER_NAV_ITEMS: readonly NavItem[] = [{ href: '/trainer', label: 'My Workspace' }];
+export const TRAINER_NAV_ITEMS: readonly NavItem[] = [
+  { href: '/trainer', label: 'My Workspace' },
+  { href: '/trainer/workouts', label: 'Workouts' },
+];
