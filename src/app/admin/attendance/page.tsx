@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, QrCode, UserCheck } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, QrCode, UserCheck, X } from 'lucide-react';
 import { QrScannerPanel } from '@/components/attendance/QrScannerPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,14 +12,21 @@ import { Input } from '@/components/ui/input';
 import { ApiClientError, apiRequest } from '@/lib/api';
 import type { AdminAttendanceList, AttendanceScanResult } from '@/types/phase4';
 
+interface PageAlert {
+  type: 'success' | 'warning' | 'error';
+  title: string;
+  message: string;
+  memberLine?: string;
+}
+
 export default function AdminAttendancePage() {
   const [data, setData] = useState<AdminAttendanceList | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [busy, setBusy] = useState(false);
-  const [scanResult, setScanResult] = useState<AttendanceScanResult | null>(null);
-  const [scanError, setScanError] = useState<string | null>(null);
+  const [pageAlert, setPageAlert] = useState<PageAlert | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   const loadList = useCallback(async (date?: string) => {
     const query = date ? `?date=${encodeURIComponent(date)}` : '';
@@ -28,7 +35,11 @@ export default function AdminAttendancePage() {
       setData(res.data);
       if (!date) setSelectedDate(res.data.date);
     } catch (err) {
-      setScanError(err instanceof ApiClientError ? err.message : 'Failed to load attendance.');
+      setPageAlert({
+        type: 'error',
+        title: 'Error',
+        message: err instanceof ApiClientError ? err.message : 'Failed to load attendance.',
+      });
     }
   }, []);
 
@@ -42,7 +53,11 @@ export default function AdminAttendancePage() {
         setSelectedDate(res.data.date);
       } catch (err) {
         if (active) {
-          setScanError(err instanceof ApiClientError ? err.message : 'Failed to load attendance.');
+          setPageAlert({
+            type: 'error',
+            title: 'Error',
+            message: err instanceof ApiClientError ? err.message : 'Failed to load attendance.',
+          });
         }
       }
     })();
@@ -51,51 +66,92 @@ export default function AdminAttendancePage() {
     };
   }, []);
 
+  const handleAttendanceSuccess = useCallback(
+    async (result: AttendanceScanResult, message: string) => {
+      const memberLine = `${result.member.fullName} (${result.member.memberCode})${
+        result.warning ? ` • ${result.warning}` : ''
+      }`;
+
+      if (result.outcome === 'CHECKED_IN') {
+        setPageAlert({
+          type: 'success',
+          title: 'Checked In',
+          message,
+          memberLine,
+        });
+      } else if (result.outcome === 'CHECKED_OUT') {
+        setPageAlert({
+          type: 'success',
+          title: 'Checked Out',
+          message,
+          memberLine,
+        });
+      } else if (result.outcome === 'ALREADY_CHECKED_IN') {
+        setPageAlert({
+          type: 'warning',
+          title: 'Already Checked In',
+          message,
+          memberLine,
+        });
+      } else {
+        setPageAlert({
+          type: 'warning',
+          title: 'Already Completed',
+          message,
+          memberLine,
+        });
+      }
+
+      // Close modal immediately after processing so the scanner stops and can't double-submit.
+      setIsCheckInOpen(false);
+      setIdentifier('');
+      setModalError(null);
+      await loadList(selectedDate);
+    },
+    [loadList, selectedDate]
+  );
+
   const handleQrDecoded = useCallback(
     async (qrToken: string) => {
       setBusy(true);
-      setScanError(null);
-      setScanResult(null);
+      setModalError(null);
       try {
         const res = await apiRequest<AttendanceScanResult>('/attendance/scan', {
           method: 'POST',
           body: { qrToken },
         });
-        setScanResult(res.data);
-        await loadList(selectedDate);
+        await handleAttendanceSuccess(res.data, res.message);
       } catch (err) {
-        setScanError(err instanceof ApiClientError ? err.message : 'QR scan failed.');
+        const message = err instanceof ApiClientError ? err.message : 'QR scan failed.';
+        setIsCheckInOpen(false);
+        setPageAlert({ type: 'error', title: 'Check-In Blocked', message });
       } finally {
         setBusy(false);
       }
     },
-    [loadList, selectedDate]
+    [handleAttendanceSuccess]
   );
 
   async function handleManualSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!identifier.trim()) return;
     setBusy(true);
-    setScanError(null);
-    setScanResult(null);
+    setModalError(null);
     try {
       const res = await apiRequest<AttendanceScanResult>('/attendance/manual', {
         method: 'POST',
         body: { identifier: identifier.trim() },
       });
-      setScanResult(res.data);
-      setIdentifier('');
-      await loadList(selectedDate);
+      await handleAttendanceSuccess(res.data, res.message);
     } catch (err) {
-      setScanError(err instanceof ApiClientError ? err.message : 'Manual check-in failed.');
+      setModalError(err instanceof ApiClientError ? err.message : 'Manual check-in failed.');
     } finally {
       setBusy(false);
     }
   }
 
   function handleOpenModal() {
-    setScanError(null);
-    setScanResult(null);
+    setModalError(null);
     setIsCheckInOpen(true);
   }
 
@@ -125,6 +181,44 @@ export default function AdminAttendancePage() {
           </Button>
         </div>
       </div>
+
+      {pageAlert && (
+        <div
+          role="alert"
+          className={`flex items-start justify-between gap-3 rounded-xl border p-4 text-sm ${
+            pageAlert.type === 'success'
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+              : pageAlert.type === 'warning'
+                ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                : 'border-destructive/40 bg-destructive/10 text-destructive'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            {pageAlert.type === 'success' ? (
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            ) : pageAlert.type === 'warning' ? (
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            )}
+            <div className="space-y-0.5">
+              <p className="font-semibold">{pageAlert.title}</p>
+              <p className="opacity-90">{pageAlert.message}</p>
+              {pageAlert.memberLine && (
+                <p className="font-mono text-xs opacity-80">{pageAlert.memberLine}</p>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPageAlert(null)}
+            aria-label="Dismiss alert"
+            className="rounded p-1 opacity-70 transition hover:opacity-100"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
@@ -230,34 +324,13 @@ export default function AdminAttendancePage() {
             </Button>
           </form>
 
-          {scanError && (
+          {modalError && (
             <div
               role="alert"
               className="border-destructive/40 bg-destructive/10 text-destructive flex items-start gap-2 rounded-xl border p-3.5 text-sm"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{scanError}</span>
-            </div>
-          )}
-
-          {scanResult && (
-            <div className="space-y-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-sm">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 font-semibold text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                  {scanResult.outcome.replace('_', ' ')}
-                </span>
-                <Badge variant="success">{scanResult.attendance.method}</Badge>
-              </div>
-              <p className="font-medium">
-                {scanResult.member.fullName}{' '}
-                <span className="text-muted-foreground font-mono text-xs">
-                  ({scanResult.member.memberCode})
-                </span>
-              </p>
-              {scanResult.warning && (
-                <p className="text-xs font-medium text-amber-300">{scanResult.warning}</p>
-              )}
+              <span>{modalError}</span>
             </div>
           )}
         </div>

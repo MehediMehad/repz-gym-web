@@ -14,7 +14,7 @@ const READER_ID = 'repz-gym-qr-reader';
 
 export function QrScannerPanel({ onScan, disabled = false }: QrScannerPanelProps) {
   const scannerRef = useRef<Html5Qrcode | null>(null);
-  const lastTokenRef = useRef<{ token: string; time: number }>({ token: '', time: 0 });
+  const scanLockedRef = useRef(false);
   const mountedRef = useRef(true);
   const [isActive, setIsActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -40,6 +40,7 @@ export function QrScannerPanel({ onScan, disabled = false }: QrScannerPanelProps
   async function startScanner() {
     setCameraError(null);
     if (scannerRef.current) return;
+    scanLockedRef.current = false;
 
     try {
       const scanner = new Html5Qrcode(READER_ID);
@@ -48,14 +49,11 @@ export function QrScannerPanel({ onScan, disabled = false }: QrScannerPanelProps
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 220, height: 220 } },
         (decodedText) => {
-          const now = Date.now();
-          if (
-            disabled ||
-            (lastTokenRef.current.token === decodedText && now - lastTokenRef.current.time < 4000)
-          ) {
+          // Lock immediately on first decode so only one scan fires per modal session.
+          if (disabled || scanLockedRef.current) {
             return;
           }
-          lastTokenRef.current = { token: decodedText, time: now };
+          scanLockedRef.current = true;
           onScan(decodedText);
         },
         () => {

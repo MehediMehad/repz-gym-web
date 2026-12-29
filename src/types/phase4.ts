@@ -65,7 +65,8 @@ export interface MemberAttendanceRow {
 }
 
 export interface AttendanceScanResult {
-  outcome: 'CHECKED_IN' | 'CHECKED_OUT' | 'ALREADY_COMPLETED';
+  outcome: 'CHECKED_IN' | 'ALREADY_CHECKED_IN' | 'CHECKED_OUT' | 'ALREADY_COMPLETED';
+  retryAfterMinutes?: number | null;
   date: string;
   warning: string | null;
   attendance: {
