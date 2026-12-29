@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiClientError } from '@/lib/api';
 import { getHomeRouteForRole, getSafeNextPath } from '@/lib/auth-redirect';
+import { loginFormSchema } from '@/features/auth/schemas';
 
 export function LoginForm() {
   const { login } = useAuth();
@@ -19,21 +20,29 @@ export function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setFieldErrors({});
 
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail || !password) {
-      setError('Please enter both your email address and password.');
+    const parsed = loginFormSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      const nextErrors: { email?: string; password?: string } = {};
+      for (const issue of parsed.error.issues) {
+        if (issue.path[0] === 'email' && !nextErrors.email) nextErrors.email = issue.message;
+        if (issue.path[0] === 'password' && !nextErrors.password)
+          nextErrors.password = issue.message;
+      }
+      setFieldErrors(nextErrors);
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const user = await login({ email: trimmedEmail, password });
+      const user = await login(parsed.data);
       const fallback = getHomeRouteForRole(user.role);
       const nextRoute = getSafeNextPath(searchParams.get('next'), fallback);
       router.replace(nextRoute);
@@ -75,11 +84,18 @@ export function LoginForm() {
               type="email"
               autoComplete="email"
               required
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
               placeholder="owner@repzgym.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={isSubmitting}
             />
+            {fieldErrors.email && (
+              <p id="login-email-error" className="text-destructive text-xs">
+                {fieldErrors.email}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -90,11 +106,18 @@ export function LoginForm() {
               type="password"
               autoComplete="current-password"
               required
+              aria-invalid={Boolean(fieldErrors.password)}
+              aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
               placeholder="••••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={isSubmitting}
             />
+            {fieldErrors.password && (
+              <p id="login-password-error" className="text-destructive text-xs">
+                {fieldErrors.password}
+              </p>
+            )}
           </div>
 
           <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
