@@ -70,3 +70,32 @@
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 }
+
+/* Hide scrollbars cleanly while keeping wheel/touch scrolling */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle slim dark scrollbars across the app */
+.slim-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.32 0.015 286) transparent;
+}
+.slim-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.slim-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slim-scrollbar::-webkit-scrollbar-thumb {
+  background-color: oklch(0.32 0.015 286);
+  border-radius: 9999px;
+}
+.slim-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: oklch(0.45 0.015 286);
+}
