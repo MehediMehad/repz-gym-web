@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { format } from 'date-fns';
-import { CalendarCheck2, Check, Clock, Plus, X } from 'lucide-react';
+import { CalendarCheck2, Clock, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -186,36 +186,25 @@ export default function AdminSchedulePage() {
                         <StatusBadge status={s.status} />
                       </td>
                       <td className="py-3 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          {s.status === 'PENDING' && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => void handleStatus(s.id, 'CONFIRMED')}
+                        <div className="inline-flex justify-end">
+                          <Select
+                            value={s.status}
+                            onValueChange={(val) => void handleStatus(s.id, val as SessionStatus)}
+                          >
+                            <SelectTrigger
+                              className="h-8 w-36 text-xs"
+                              aria-label={`Update status for ${s.member.fullName}`}
                             >
-                              <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                              Confirm
-                            </Button>
-                          )}
-                          {(s.status === 'PENDING' || s.status === 'CONFIRMED') && (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => void handleStatus(s.id, 'COMPLETED')}
-                              >
-                                Complete
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                aria-label="Cancel session"
-                                onClick={() => void handleStatus(s.id, 'CANCELLED')}
-                              >
-                                <X className="text-destructive h-4 w-4" aria-hidden="true" />
-                              </Button>
-                            </>
-                          )}
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="PENDING">Pending</SelectItem>
+                              <SelectItem value="CONFIRMED">Confirmed</SelectItem>
+                              <SelectItem value="COMPLETED">Completed</SelectItem>
+                              <SelectItem value="NO_SHOW">No Show</SelectItem>
+                              <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
                       </td>
                     </tr>
