@@ -6,6 +6,7 @@ import { CalendarCheck, Clock, CreditCard, QrCode, Wallet } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { NoticeBoardCard } from '@/features/announcements/NoticeBoardCard';
 import { ApiClientError, apiRequest } from '@/lib/api';
 import type { MemberDashboardData } from '@/types/phase4';
 
@@ -66,6 +67,8 @@ export default function MemberDashboardPage() {
           </Button>
         </div>
       </div>
+
+      <NoticeBoardCard />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>

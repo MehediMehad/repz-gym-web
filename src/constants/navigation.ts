@@ -7,9 +7,11 @@ export const ADMIN_BASE_NAV_ITEMS: readonly NavItem[] = [
   { href: '/admin/members', label: 'Members' },
   { href: '/admin/plans', label: 'Plans' },
   { href: '/admin/payments', label: 'Payments' },
+  { href: '/admin/freeze', label: 'Freeze Requests' },
   { href: '/admin/trainers', label: 'Trainers' },
   { href: '/admin/schedule', label: 'Schedule' },
   { href: '/admin/workouts', label: 'Workouts' },
+  { href: '/admin/announcements', label: 'Announcements' },
   { href: '/admin/expenses', label: 'Expenses' },
 ];
 
@@ -31,6 +33,7 @@ export const MEMBER_NAV_ITEMS: readonly NavItem[] = [
   { href: '/member/workout', label: 'My Workout' },
   { href: '/member/sessions', label: 'PT Sessions' },
   { href: '/member/payments', label: 'Payments & Renew' },
+  { href: '/member/freeze', label: 'Freeze Request' },
   { href: '/member/attendance', label: 'Attendance' },
   { href: '/member/profile', label: 'Profile & Password' },
 ];
