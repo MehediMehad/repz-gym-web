@@ -27,6 +27,7 @@ export function getAdminNavItems(role?: UserRole): NavItem[] {
 
 export const MEMBER_NAV_ITEMS: readonly NavItem[] = [
   { href: '/member', label: 'Overview' },
+  { href: '/member/progress', label: 'My Progress' },
   { href: '/member/workout', label: 'My Workout' },
   { href: '/member/sessions', label: 'PT Sessions' },
   { href: '/member/payments', label: 'Payments & Renew' },
