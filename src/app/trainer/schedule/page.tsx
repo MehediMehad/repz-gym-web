@@ -108,7 +108,7 @@ export default function TrainerSchedulePage() {
         <CardHeader>
           <CardTitle className="text-base">Booked Training Sessions</CardTitle>
           <CardDescription>
-            Confirm, complete, or mark no-show for your assigned members.
+            Confirm, complete, or mark absent for your assigned members.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -161,7 +161,7 @@ export default function TrainerSchedulePage() {
                               <SelectItem value="PENDING">Pending</SelectItem>
                               <SelectItem value="CONFIRMED">Confirmed</SelectItem>
                               <SelectItem value="COMPLETED">Completed</SelectItem>
-                              <SelectItem value="NO_SHOW">No Show</SelectItem>
+                              <SelectItem value="ABSENT">Absent</SelectItem>
                               <SelectItem value="CANCELLED">Cancelled</SelectItem>
                             </SelectContent>
                           </Select>

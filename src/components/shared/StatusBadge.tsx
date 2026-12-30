@@ -14,6 +14,7 @@ const STATUS_STYLE_MAP: Record<string, { variant: StatusBadgeVariant; label: str
   REJECTED: { variant: 'destructive', label: 'REJECTED' },
   ARCHIVED: { variant: 'destructive', label: 'ARCHIVED' },
   CANCELLED: { variant: 'destructive', label: 'CANCELLED' },
+  ABSENT: { variant: 'destructive', label: 'ABSENT' },
   INACTIVE: { variant: 'secondary', label: 'INACTIVE' },
   OWNER: { variant: 'brand', label: 'OWNER' },
   MANAGER: { variant: 'secondary', label: 'MANAGER' },

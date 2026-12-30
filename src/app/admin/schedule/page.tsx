@@ -145,7 +145,7 @@ export default function AdminSchedulePage() {
               <SelectItem value="CONFIRMED">Confirmed</SelectItem>
               <SelectItem value="COMPLETED">Completed</SelectItem>
               <SelectItem value="CANCELLED">Cancelled</SelectItem>
-              <SelectItem value="NO_SHOW">No Show</SelectItem>
+              <SelectItem value="ABSENT">Absent</SelectItem>
             </SelectContent>
           </Select>
         </CardHeader>
@@ -201,7 +201,7 @@ export default function AdminSchedulePage() {
                               <SelectItem value="PENDING">Pending</SelectItem>
                               <SelectItem value="CONFIRMED">Confirmed</SelectItem>
                               <SelectItem value="COMPLETED">Completed</SelectItem>
-                              <SelectItem value="NO_SHOW">No Show</SelectItem>
+                              <SelectItem value="ABSENT">Absent</SelectItem>
                               <SelectItem value="CANCELLED">Cancelled</SelectItem>
                             </SelectContent>
                           </Select>
