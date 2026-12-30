@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Pencil, UserPlus, Users } from 'lucide-react';
+import { CalendarClock, Pencil, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { membersApi } from '@/features/members/api';
+import { AvailabilityEditorModal } from '@/features/schedule/AvailabilityEditorModal';
 import { trainersApi } from '@/features/trainers/api';
 import { getApiErrorMessage } from '@/lib/api';
 import type { MemberListItem } from '@/types/core';
@@ -51,6 +52,8 @@ export default function AdminTrainersPage() {
   const [assignMemberId, setAssignMemberId] = React.useState('');
   const [assignTrainerId, setAssignTrainerId] = React.useState('');
   const [assigning, setAssigning] = React.useState(false);
+
+  const [scheduleTarget, setScheduleTarget] = React.useState<TrainerListItem | null>(null);
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -238,10 +241,20 @@ export default function AdminTrainersPage() {
                             Assign
                           </Button>
                           {isOwner && (
-                            <Button size="sm" variant="outline" onClick={() => openEditModal(t)}>
-                              <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                              Edit
-                            </Button>
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setScheduleTarget(t)}
+                              >
+                                <CalendarClock className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                Schedule
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => openEditModal(t)}>
+                                <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                Edit
+                              </Button>
+                            </>
                           )}
                         </div>
                       </td>
@@ -376,6 +389,16 @@ export default function AdminTrainersPage() {
           </div>
         </form>
       </Dialog>
+
+      <AvailabilityEditorModal
+        open={Boolean(scheduleTarget)}
+        onOpenChange={(open) => {
+          if (!open) setScheduleTarget(null);
+        }}
+        trainerId={scheduleTarget?.id ?? null}
+        trainerName={scheduleTarget?.fullName ?? 'Trainer'}
+        onSaved={() => void loadData()}
+      />
     </div>
   );
 }
