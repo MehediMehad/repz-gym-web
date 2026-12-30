@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Dumbbell, NotebookPen, Users } from 'lucide-react';
+import { Dumbbell, NotebookPen, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -14,11 +14,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { trainerPortalApi } from '@/features/trainer-portal/api';
+import { workoutsApi } from '@/features/workouts/api';
 import { getApiErrorMessage } from '@/lib/api';
 import { formatShortDate } from '@/lib/format';
-import type { TrainerDashboardData, TrainerDashboardMember } from '@/types/phase5';
+import type { TrainerDashboardData, TrainerDashboardMember, WorkoutPlanItem } from '@/types/phase5';
 
 export default function TrainerDashboardPage() {
   const [data, setData] = React.useState<TrainerDashboardData | null>(null);
@@ -29,12 +37,19 @@ export default function TrainerDashboardPage() {
   const [noteText, setNoteText] = React.useState('');
   const [savingNote, setSavingNote] = React.useState(false);
 
+  const [plans, setPlans] = React.useState<WorkoutPlanItem[]>([]);
+  const [assignTarget, setAssignTarget] = React.useState<TrainerDashboardMember | null>(null);
+  const [assignPlanId, setAssignPlanId] = React.useState('');
+  const [assignNotes, setAssignNotes] = React.useState('');
+  const [assigning, setAssigning] = React.useState(false);
+
   const loadDashboard = React.useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await trainerPortalApi.dashboard();
+      const [res, plansRes] = await Promise.all([trainerPortalApi.dashboard(), workoutsApi.list()]);
       setData(res.data);
+      setPlans(plansRes.data.items.filter((p) => p.isActive));
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load trainer workspace.'));
     } finally {
@@ -46,9 +61,13 @@ export default function TrainerDashboardPage() {
     let active = true;
     (async () => {
       try {
-        const res = await trainerPortalApi.dashboard();
+        const [res, plansRes] = await Promise.all([
+          trainerPortalApi.dashboard(),
+          workoutsApi.list(),
+        ]);
         if (!active) return;
         setData(res.data);
+        setPlans(plansRes.data.items.filter((p) => p.isActive));
         setError(null);
       } catch (err) {
         if (!active) return;
@@ -61,6 +80,35 @@ export default function TrainerDashboardPage() {
       active = false;
     };
   }, []);
+
+  function openAssignModal(member: TrainerDashboardMember) {
+    setAssignTarget(member);
+    setAssignPlanId(member.activeWorkout?.planId ?? plans[0]?.id ?? '');
+    setAssignNotes(member.activeWorkout?.notes ?? '');
+  }
+
+  async function handleAssignWorkout(e: React.FormEvent) {
+    e.preventDefault();
+    if (!assignTarget || !assignPlanId) {
+      toast.error('Please select a workout plan.');
+      return;
+    }
+    setAssigning(true);
+    try {
+      await workoutsApi.assign({
+        memberId: assignTarget.id,
+        workoutPlanId: assignPlanId,
+        notes: assignNotes.trim() || null,
+      });
+      toast.success(`Workout plan assigned to ${assignTarget.fullName}.`);
+      setAssignTarget(null);
+      await loadDashboard();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to assign workout plan.'));
+    } finally {
+      setAssigning(false);
+    }
+  }
 
   function openNoteModal(member: TrainerDashboardMember) {
     setNoteTarget(member);
@@ -175,15 +223,26 @@ export default function TrainerDashboardPage() {
                         )}
                       </td>
                       <td className="py-3 text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={!m.activeWorkout}
-                          onClick={() => openNoteModal(m)}
-                        >
-                          <NotebookPen className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                          Note
-                        </Button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant={m.activeWorkout ? 'outline' : 'default'}
+                            disabled={plans.length === 0}
+                            onClick={() => openAssignModal(m)}
+                          >
+                            <UserPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                            {m.activeWorkout ? 'Change Plan' : 'Assign'}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={!m.activeWorkout}
+                            onClick={() => openNoteModal(m)}
+                          >
+                            <NotebookPen className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                            Note
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -221,6 +280,53 @@ export default function TrainerDashboardPage() {
             </Button>
             <Button type="submit" disabled={savingNote}>
               {savingNote ? 'Saving...' : 'Save Note'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(assignTarget)}
+        onOpenChange={(open) => {
+          if (!open) setAssignTarget(null);
+        }}
+        title={assignTarget ? `Assign Workout — ${assignTarget.fullName}` : 'Assign Workout'}
+        description="This replaces any previously active workout plan for this member."
+        className="max-w-lg"
+      >
+        <form onSubmit={handleAssignWorkout} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="trainer-assign-plan">Workout Plan *</Label>
+            <Select value={assignPlanId} onValueChange={setAssignPlanId}>
+              <SelectTrigger id="trainer-assign-plan">
+                <SelectValue placeholder="Select workout plan..." />
+              </SelectTrigger>
+              <SelectContent>
+                {plans.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="trainer-assign-notes">Trainer Notes (optional)</Label>
+            <Textarea
+              id="trainer-assign-notes"
+              value={assignNotes}
+              onChange={(e) => setAssignNotes(e.target.value)}
+              placeholder="Form cues, weight guidance, or injury adjustments..."
+              rows={3}
+              maxLength={500}
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setAssignTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={assigning || !assignPlanId}>
+              {assigning ? 'Assigning...' : 'Assign Workout'}
             </Button>
           </div>
         </form>
