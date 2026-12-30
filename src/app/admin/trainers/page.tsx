@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { CalendarClock, Pencil, UserPlus, Users } from 'lucide-react';
+import { CalendarClock, Pencil, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -15,19 +15,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { membersApi } from '@/features/members/api';
 import { AvailabilityEditorModal } from '@/features/schedule/AvailabilityEditorModal';
 import { trainersApi } from '@/features/trainers/api';
 import { getApiErrorMessage } from '@/lib/api';
-import type { MemberListItem } from '@/types/core';
 import type { TrainerListItem } from '@/types/phase5';
 
 export default function AdminTrainersPage() {
@@ -35,7 +26,6 @@ export default function AdminTrainersPage() {
   const isOwner = user?.role === 'OWNER';
 
   const [trainers, setTrainers] = React.useState<TrainerListItem[]>([]);
-  const [members, setMembers] = React.useState<MemberListItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -48,23 +38,14 @@ export default function AdminTrainersPage() {
   const [isPublic, setIsPublic] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
 
-  const [assignOpen, setAssignOpen] = React.useState(false);
-  const [assignMemberId, setAssignMemberId] = React.useState('');
-  const [assignTrainerId, setAssignTrainerId] = React.useState('');
-  const [assigning, setAssigning] = React.useState(false);
-
   const [scheduleTarget, setScheduleTarget] = React.useState<TrainerListItem | null>(null);
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [trainerData, memberData] = await Promise.all([
-        trainersApi.list(),
-        membersApi.list({ limit: 100 }),
-      ]);
+      const trainerData = await trainersApi.list();
       setTrainers(trainerData.data.items);
-      setMembers(memberData.data.items);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load trainers.'));
     } finally {
@@ -76,13 +57,9 @@ export default function AdminTrainersPage() {
     let active = true;
     (async () => {
       try {
-        const [trainerData, memberData] = await Promise.all([
-          trainersApi.list(),
-          membersApi.list({ limit: 100 }),
-        ]);
+        const trainerData = await trainersApi.list();
         if (!active) return;
         setTrainers(trainerData.data.items);
-        setMembers(memberData.data.items);
         setError(null);
       } catch (err) {
         if (!active) return;
@@ -104,12 +81,6 @@ export default function AdminTrainersPage() {
     setBio(trainer.bio ?? '');
     setIsPublic(trainer.isPublic);
     setEditOpen(true);
-  }
-
-  function openAssignModal(trainerId?: string) {
-    setAssignMemberId(members[0]?.id ?? '');
-    setAssignTrainerId(trainerId ?? trainers.find((t) => t.isActive)?.id ?? '');
-    setAssignOpen(true);
   }
 
   async function handleSaveTrainer(e: React.FormEvent) {
@@ -134,30 +105,6 @@ export default function AdminTrainersPage() {
     }
   }
 
-  async function handleAssignMember(e: React.FormEvent) {
-    e.preventDefault();
-    if (!assignMemberId) {
-      toast.error('Please select a member.');
-      return;
-    }
-    setAssigning(true);
-    try {
-      await trainersApi.assignMember({
-        memberId: assignMemberId,
-        trainerId: assignTrainerId && assignTrainerId !== 'NONE' ? assignTrainerId : null,
-      });
-      toast.success(
-        assignTrainerId ? 'Member assigned to trainer.' : 'Member unassigned from trainer.'
-      );
-      setAssignOpen(false);
-      await loadData();
-    } catch (err) {
-      toast.error(getApiErrorMessage(err, 'Failed to assign member.'));
-    } finally {
-      setAssigning(false);
-    }
-  }
-
   const totalAssigned = trainers.reduce((sum, t) => sum + t.assignedMembersCount, 0);
   const publicCount = trainers.filter((t) => t.isPublic && t.isActive).length;
 
@@ -165,13 +112,7 @@ export default function AdminTrainersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Trainers"
-        description="Manage trainer profiles, public website visibility, and member assignments."
-        actions={
-          <Button onClick={() => openAssignModal()} disabled={members.length === 0}>
-            <UserPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Assign Member
-          </Button>
-        }
+        description="Manage trainer profiles, weekly schedules, and public website visibility."
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -235,28 +176,24 @@ export default function AdminTrainersPage() {
                         </div>
                       </td>
                       <td className="py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <Button size="sm" variant="outline" onClick={() => openAssignModal(t.id)}>
-                            <UserPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                            Assign
-                          </Button>
-                          {isOwner && (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setScheduleTarget(t)}
-                              >
-                                <CalendarClock className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                Schedule
-                              </Button>
-                              <Button size="sm" variant="outline" onClick={() => openEditModal(t)}>
-                                <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                Edit
-                              </Button>
-                            </>
-                          )}
-                        </div>
+                        {isOwner ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setScheduleTarget(t)}
+                            >
+                              <CalendarClock className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                              Schedule
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => openEditModal(t)}>
+                              <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                              Edit
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">—</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -332,59 +269,6 @@ export default function AdminTrainersPage() {
             </Button>
             <Button type="submit" disabled={saving}>
               {saving ? 'Saving...' : 'Save Changes'}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
-
-      <Dialog
-        open={assignOpen}
-        onOpenChange={setAssignOpen}
-        title="Assign Member to Trainer"
-        description="Link a member to a dedicated trainer or unassign them."
-        className="max-w-lg"
-      >
-        <form onSubmit={handleAssignMember} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="assign-member-select">Member *</Label>
-            <Select value={assignMemberId} onValueChange={setAssignMemberId}>
-              <SelectTrigger id="assign-member-select">
-                <SelectValue placeholder="Select member..." />
-              </SelectTrigger>
-              <SelectContent>
-                {members.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.fullName} ({m.memberCode})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="assign-trainer-select">Trainer</Label>
-            <Select value={assignTrainerId || 'NONE'} onValueChange={setAssignTrainerId}>
-              <SelectTrigger id="assign-trainer-select">
-                <SelectValue placeholder="Select trainer..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="NONE">No Trainer (Unassign)</SelectItem>
-                {trainers
-                  .filter((t) => t.isActive)
-                  .map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.fullName}
-                      {t.specialization ? ` — ${t.specialization}` : ''}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setAssignOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={assigning}>
-              {assigning ? 'Saving...' : 'Confirm Assignment'}
             </Button>
           </div>
         </form>

@@ -2,7 +2,8 @@
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, Search, UserPlus } from 'lucide-react';
+import { Dumbbell, Loader2, Search, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,9 +17,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ApiClientError, apiRequest } from '@/lib/api';
+import { trainersApi } from '@/features/trainers/api';
+import { ApiClientError, apiRequest, getApiErrorMessage } from '@/lib/api';
 import type { PaginatedResult } from '@/types/auth';
 import type { MemberListItem, MemberStatus, MembershipPlanItem } from '@/types/core';
+import type { TrainerListItem } from '@/types/phase5';
 
 function statusBadgeVariant(status: MemberStatus) {
   switch (status) {
@@ -37,10 +40,15 @@ function statusBadgeVariant(status: MemberStatus) {
 export default function AdminMembersPage() {
   const [members, setMembers] = useState<MemberListItem[]>([]);
   const [plans, setPlans] = useState<MembershipPlanItem[]>([]);
+  const [trainers, setTrainers] = useState<TrainerListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  const [trainerTarget, setTrainerTarget] = useState<MemberListItem | null>(null);
+  const [selectedTrainerId, setSelectedTrainerId] = useState('NONE');
+  const [assigningTrainer, setAssigningTrainer] = useState(false);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -77,13 +85,15 @@ export default function AdminMembersPage() {
     let active = true;
     (async () => {
       try {
-        const [membersRes, plansRes] = await Promise.all([
+        const [membersRes, plansRes, trainersRes] = await Promise.all([
           apiRequest<PaginatedResult<MemberListItem>>('/members?limit=50'),
           apiRequest<{ plans: MembershipPlanItem[] }>('/plans?includeInactive=false'),
+          trainersApi.list(),
         ]);
         if (!active) return;
         setMembers(membersRes.data.items);
         setPlans(plansRes.data.plans);
+        setTrainers(trainersRes.data.items.filter((t) => t.isActive));
       } catch (err) {
         if (active) {
           setError(err instanceof ApiClientError ? err.message : 'Failed to load members.');
@@ -123,6 +133,34 @@ export default function AdminMembersPage() {
       setFormError(err instanceof ApiClientError ? err.message : 'Failed to create member.');
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  function openTrainerModal(member: MemberListItem) {
+    setTrainerTarget(member);
+    setSelectedTrainerId(member.trainer?.id ?? 'NONE');
+  }
+
+  async function handleAssignTrainer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!trainerTarget) return;
+    setAssigningTrainer(true);
+    try {
+      await trainersApi.assignMember({
+        memberId: trainerTarget.id,
+        trainerId: selectedTrainerId === 'NONE' ? null : selectedTrainerId,
+      });
+      toast.success(
+        selectedTrainerId === 'NONE'
+          ? `Trainer removed from ${trainerTarget.fullName}.`
+          : `Trainer assigned to ${trainerTarget.fullName}.`
+      );
+      setTrainerTarget(null);
+      await fetchMembers();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to assign trainer.'));
+    } finally {
+      setAssigningTrainer(false);
     }
   }
 
@@ -213,6 +251,7 @@ export default function AdminMembersPage() {
                     <th className="py-2 pr-4">Phone / WhatsApp</th>
                     <th className="py-2 pr-4">Email</th>
                     <th className="py-2 pr-4">Plan</th>
+                    <th className="py-2 pr-4">Trainer</th>
                     <th className="py-2 pr-4">Due</th>
                     <th className="py-2 pr-4">Status</th>
                     <th className="py-2 text-right">Action</th>
@@ -234,6 +273,9 @@ export default function AdminMembersPage() {
                       <td className="py-3 pr-4">
                         {member.currentMembership ? member.currentMembership.planName : '—'}
                       </td>
+                      <td className="text-muted-foreground py-3 pr-4 text-xs">
+                        {member.trainer ? member.trainer.fullName : '—'}
+                      </td>
                       <td className="py-3 pr-4">
                         {member.currentMembership && member.currentMembership.outstanding > 0
                           ? `৳${member.currentMembership.outstanding.toLocaleString('en-BD')}`
@@ -243,9 +285,19 @@ export default function AdminMembersPage() {
                         <Badge variant={statusBadgeVariant(member.status)}>{member.status}</Badge>
                       </td>
                       <td className="py-3 text-right">
-                        <Button asChild size="sm" variant="outline">
-                          <Link href={`/admin/members/${member.id}`}>View</Link>
-                        </Button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openTrainerModal(member)}
+                          >
+                            <Dumbbell className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                            {member.trainer ? 'Trainer' : 'Assign Trainer'}
+                          </Button>
+                          <Button asChild size="sm" variant="outline">
+                            <Link href={`/admin/members/${member.id}`}>View</Link>
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -341,6 +393,44 @@ export default function AdminMembersPage() {
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               Create Member
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(trainerTarget)}
+        onOpenChange={(open) => {
+          if (!open) setTrainerTarget(null);
+        }}
+        title={trainerTarget ? `Assign Trainer — ${trainerTarget.fullName}` : 'Assign Trainer'}
+        description="Link this member to a dedicated trainer or unassign them."
+        className="max-w-lg"
+      >
+        <form onSubmit={(e) => void handleAssignTrainer(e)} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="member-assign-trainer">Trainer</Label>
+            <Select value={selectedTrainerId} onValueChange={setSelectedTrainerId}>
+              <SelectTrigger id="member-assign-trainer">
+                <SelectValue placeholder="Select trainer..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NONE">No Trainer (Unassign)</SelectItem>
+                {trainers.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.fullName}
+                    {t.specialization ? ` — ${t.specialization}` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setTrainerTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={assigningTrainer}>
+              {assigningTrainer ? 'Saving...' : 'Save Trainer'}
             </Button>
           </div>
         </form>

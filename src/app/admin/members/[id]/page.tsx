@@ -3,7 +3,8 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Archive, ArrowLeft, KeyRound, Loader2, QrCode, RefreshCw } from 'lucide-react';
+import { Archive, ArrowLeft, Dumbbell, KeyRound, Loader2, QrCode, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,9 +18,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { ApiClientError, apiRequest } from '@/lib/api';
+import { trainersApi } from '@/features/trainers/api';
+import { ApiClientError, apiRequest, getApiErrorMessage } from '@/lib/api';
 import type { MemberDetail, MembershipPlanItem } from '@/types/core';
 import type { PortalCredentials } from '@/types/phase4';
+import type { TrainerListItem } from '@/types/phase5';
 
 export default function AdminMemberDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,10 +31,14 @@ export default function AdminMemberDetailPage() {
 
   const [member, setMember] = useState<MemberDetail | null>(null);
   const [plans, setPlans] = useState<MembershipPlanItem[]>([]);
+  const [trainers, setTrainers] = useState<TrainerListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isRenewOpen, setIsRenewOpen] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState('');
+  const [isTrainerOpen, setIsTrainerOpen] = useState(false);
+  const [selectedTrainerId, setSelectedTrainerId] = useState('NONE');
+  const [assigningTrainer, setAssigningTrainer] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [portalCreds, setPortalCreds] = useState<PortalCredentials | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,13 +59,16 @@ export default function AdminMemberDetailPage() {
     let active = true;
     (async () => {
       try {
-        const [mRes, pRes] = await Promise.all([
+        const [mRes, pRes, tRes] = await Promise.all([
           apiRequest<{ member: MemberDetail }>(`/members/${id}`),
           apiRequest<{ plans: MembershipPlanItem[] }>('/plans?includeInactive=false'),
+          trainersApi.list(),
         ]);
         if (!active) return;
         setMember(mRes.data.member);
         setPlans(pRes.data.plans);
+        setTrainers(tRes.data.items.filter((t) => t.isActive));
+        setSelectedTrainerId(mRes.data.member.trainer?.id ?? 'NONE');
         if (pRes.data.plans[0]) {
           setSelectedPlanId(pRes.data.plans[0].id);
         }
@@ -90,6 +100,26 @@ export default function AdminMemberDetailPage() {
       setError(err instanceof ApiClientError ? err.message : 'Failed to assign membership.');
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleAssignTrainer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAssigningTrainer(true);
+    try {
+      await trainersApi.assignMember({
+        memberId: id,
+        trainerId: selectedTrainerId === 'NONE' ? null : selectedTrainerId,
+      });
+      toast.success(
+        selectedTrainerId === 'NONE' ? 'Trainer unassigned.' : 'Trainer assigned successfully.'
+      );
+      setIsTrainerOpen(false);
+      await fetchMember();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Failed to assign trainer.'));
+    } finally {
+      setAssigningTrainer(false);
     }
   }
 
@@ -171,6 +201,7 @@ export default function AdminMemberDetailPage() {
           </div>
           <p className="text-muted-foreground font-mono text-xs">
             {member.memberCode} • {member.phone}
+            {member.trainer ? ` • Trainer: ${member.trainer.fullName}` : ' • No Trainer Assigned'}
           </p>
         </div>
 
@@ -178,6 +209,16 @@ export default function AdminMemberDetailPage() {
           <Button onClick={() => setIsRenewOpen(true)}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             Assign / Renew Plan
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setSelectedTrainerId(member.trainer?.id ?? 'NONE');
+              setIsTrainerOpen(true);
+            }}
+          >
+            <Dumbbell className="h-4 w-4" aria-hidden="true" />
+            {member.trainer ? 'Change Trainer' : 'Assign Trainer'}
           </Button>
           {isOwner && (
             <>
@@ -423,6 +464,42 @@ export default function AdminMemberDetailPage() {
             </div>
           </div>
         )}
+      </Dialog>
+
+      <Dialog
+        open={isTrainerOpen}
+        onOpenChange={setIsTrainerOpen}
+        title={`Assign Trainer — ${member.fullName}`}
+        description="Select a dedicated trainer for this member or unassign."
+        className="max-w-lg"
+      >
+        <form onSubmit={(e) => void handleAssignTrainer(e)} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="detail-assign-trainer">Trainer</Label>
+            <Select value={selectedTrainerId} onValueChange={setSelectedTrainerId}>
+              <SelectTrigger id="detail-assign-trainer">
+                <SelectValue placeholder="Select trainer..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="NONE">No Trainer (Unassign)</SelectItem>
+                {trainers.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.fullName}
+                    {t.specialization ? ` — ${t.specialization}` : ''}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setIsTrainerOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={assigningTrainer}>
+              {assigningTrainer ? 'Saving...' : 'Save Trainer'}
+            </Button>
+          </div>
+        </form>
       </Dialog>
     </div>
   );
