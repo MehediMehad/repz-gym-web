@@ -38,6 +38,7 @@ export const MEMBER_NAV_ITEMS: readonly NavItem[] = [
   { href: '/member/expenses', label: 'My Expenses' },
   { href: '/member/freeze', label: 'Freeze Request' },
   { href: '/member/attendance', label: 'Attendance' },
+  { href: '/member/notices', label: 'Notices' },
   { href: '/member/profile', label: 'Profile & Password' },
 ];
 
@@ -46,4 +47,5 @@ export const TRAINER_NAV_ITEMS: readonly NavItem[] = [
   { href: '/trainer/schedule', label: 'Schedule' },
   { href: '/trainer/workouts', label: 'Workouts' },
   { href: '/trainer/diets', label: 'Diet Plans' },
+  { href: '/trainer/notices', label: 'Notices' },
 ];
