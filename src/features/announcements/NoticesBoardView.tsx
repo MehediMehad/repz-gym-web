@@ -94,7 +94,7 @@ export function NoticesBoardView() {
           description="There are no active notices matching this filter right now."
         />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
           {filtered.map((item) => (
             <Card key={item.id} className={item.isPinned ? 'border-primary/40' : undefined}>
               <CardHeader className="space-y-2">

@@ -188,7 +188,7 @@ export default function AdminAnnouncementsPage() {
           }
         />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
           {items.map((item) => (
             <Card key={item.id}>
               <CardHeader className="space-y-2">
