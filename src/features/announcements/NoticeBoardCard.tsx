@@ -17,7 +17,7 @@ export function NoticeBoardCard() {
       try {
         const res = await announcementsApi.list(false);
         if (!active) return;
-        setItems(res.data.items.slice(0, 3));
+        setItems(res.data.items.filter((item) => item.showOnOverview).slice(0, 3));
       } catch {
         // Silently ignore on overview card to avoid blocking main dashboard.
       }

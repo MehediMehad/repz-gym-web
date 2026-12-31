@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -43,6 +44,7 @@ export default function AdminAnnouncementsPage() {
   const [priority, setPriority] = React.useState<AnnouncementPriority>('INFO');
   const [expiresAt, setExpiresAt] = React.useState('');
   const [isPinned, setIsPinned] = React.useState(false);
+  const [showOnOverview, setShowOnOverview] = React.useState(false);
   const [isActive, setIsActive] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
 
@@ -86,6 +88,7 @@ export default function AdminAnnouncementsPage() {
     setPriority('INFO');
     setExpiresAt('');
     setIsPinned(false);
+    setShowOnOverview(false);
     setIsActive(true);
     setModalOpen(true);
   }
@@ -97,6 +100,7 @@ export default function AdminAnnouncementsPage() {
     setPriority(item.priority);
     setExpiresAt(item.expiresAt ?? '');
     setIsPinned(item.isPinned);
+    setShowOnOverview(item.showOnOverview);
     setIsActive(item.isActive);
     setModalOpen(true);
   }
@@ -115,6 +119,7 @@ export default function AdminAnnouncementsPage() {
         message: message.trim(),
         priority,
         isPinned,
+        showOnOverview,
         isActive,
         expiresAt: expiresAt || null,
       };
@@ -208,6 +213,7 @@ export default function AdminAnnouncementsPage() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <StatusBadge status={item.priority} />
                     <StatusBadge status={item.isActive ? 'ACTIVE' : 'INACTIVE'} />
+                    {item.showOnOverview && <Badge variant="brand">Overview</Badge>}
                   </div>
                 </div>
               </CardHeader>
@@ -305,6 +311,15 @@ export default function AdminAnnouncementsPage() {
                 className="accent-primary h-4 w-4 rounded"
               />
               Pin to top
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={showOnOverview}
+                onChange={(e) => setShowOnOverview(e.target.checked)}
+                className="accent-primary h-4 w-4 rounded"
+              />
+              Show on Overview
             </label>
             <label className="flex items-center gap-2">
               <input

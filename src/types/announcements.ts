@@ -6,6 +6,7 @@ export interface AnnouncementItem {
   message: string;
   priority: AnnouncementPriority;
   isPinned: boolean;
+  showOnOverview: boolean;
   isActive: boolean;
   publishedAt: string;
   expiresAt: string | null;

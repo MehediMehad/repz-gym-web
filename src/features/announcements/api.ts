@@ -6,6 +6,7 @@ export interface SaveAnnouncementPayload {
   message: string;
   priority: AnnouncementPriority;
   isPinned: boolean;
+  showOnOverview: boolean;
   isActive: boolean;
   expiresAt?: string | null;
 }
