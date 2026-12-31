@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Pagination } from '@/components/shared/Pagination';
 import { trainersApi } from '@/features/trainers/api';
 import { ApiClientError, apiRequest, getApiErrorMessage } from '@/lib/api';
 import type { PaginatedResult } from '@/types/auth';
@@ -45,6 +46,9 @@ export default function AdminMembersPage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [page, setPage] = useState(1);
+  const [totalMembers, setTotalMembers] = useState(0);
+  const PAGE_SIZE = 10;
 
   const [trainerTarget, setTrainerTarget] = useState<MemberListItem | null>(null);
   const [selectedTrainerId, setSelectedTrainerId] = useState('NONE');
@@ -61,8 +65,11 @@ export default function AdminMembersPage() {
   const [planId, setPlanId] = useState('');
 
   const fetchMembers = useCallback(
-    async (q = search, status = statusFilter) => {
-      const params = new URLSearchParams({ limit: '50' });
+    async (q = search, status = statusFilter, targetPage = page) => {
+      const params = new URLSearchParams({
+        page: String(targetPage),
+        limit: String(PAGE_SIZE),
+      });
       if (q.trim()) params.set('search', q.trim());
       if (status !== 'ALL') params.set('status', status);
 
@@ -71,6 +78,8 @@ export default function AdminMembersPage() {
           `/members?${params.toString()}`
         );
         setMembers(res.data.items);
+        setTotalMembers(res.data.pagination.total);
+        setPage(targetPage);
         setError(null);
       } catch (err) {
         setError(err instanceof ApiClientError ? err.message : 'Failed to load members.');
@@ -78,7 +87,7 @@ export default function AdminMembersPage() {
         setIsLoading(false);
       }
     },
-    [search, statusFilter]
+    [page, search, statusFilter]
   );
 
   useEffect(() => {
@@ -86,12 +95,13 @@ export default function AdminMembersPage() {
     (async () => {
       try {
         const [membersRes, plansRes, trainersRes] = await Promise.all([
-          apiRequest<PaginatedResult<MemberListItem>>('/members?limit=50'),
+          apiRequest<PaginatedResult<MemberListItem>>(`/members?page=1&limit=${PAGE_SIZE}`),
           apiRequest<{ plans: MembershipPlanItem[] }>('/plans?includeInactive=false'),
           trainersApi.list(),
         ]);
         if (!active) return;
         setMembers(membersRes.data.items);
+        setTotalMembers(membersRes.data.pagination.total);
         setPlans(plansRes.data.plans);
         setTrainers(trainersRes.data.items.filter((t) => t.isActive));
       } catch (err) {
@@ -199,7 +209,7 @@ export default function AdminMembersPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') void fetchMembers(search, statusFilter);
+                  if (e.key === 'Enter') void fetchMembers(search, statusFilter, 1);
                 }}
                 placeholder="Search name, phone, email, code..."
                 className="w-full pl-9 sm:w-72"
@@ -210,7 +220,7 @@ export default function AdminMembersPage() {
               value={statusFilter}
               onValueChange={(value) => {
                 setStatusFilter(value);
-                void fetchMembers(search, value);
+                void fetchMembers(search, value, 1);
               }}
             >
               <SelectTrigger className="w-full sm:w-40">
@@ -226,7 +236,7 @@ export default function AdminMembersPage() {
               </SelectContent>
             </Select>
 
-            <Button variant="outline" onClick={() => void fetchMembers(search, statusFilter)}>
+            <Button variant="outline" onClick={() => void fetchMembers(search, statusFilter, 1)}>
               Filter
             </Button>
           </div>
@@ -303,6 +313,12 @@ export default function AdminMembersPage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={totalMembers}
+                pageSize={PAGE_SIZE}
+                onPageChange={(nextPage) => void fetchMembers(search, statusFilter, nextPage)}
+              />
             </div>
           )}
         </CardContent>

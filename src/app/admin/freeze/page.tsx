@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatCard } from '@/components/shared/StatCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
@@ -31,6 +32,8 @@ export default function AdminFreezePage() {
   const [statusFilter, setStatusFilter] = React.useState('ALL');
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 10;
 
   const [reviewTarget, setReviewTarget] = React.useState<{
     item: FreezeRequestItem;
@@ -123,7 +126,13 @@ export default function AdminFreezePage() {
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-base">Request Queue</CardTitle>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select
+            value={statusFilter}
+            onValueChange={(s) => {
+              setStatusFilter(s);
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-40" aria-label="Filter by status">
               <SelectValue />
             </SelectTrigger>
@@ -160,7 +169,7 @@ export default function AdminFreezePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {items.map((item) => (
+                  {items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
                     <tr key={item.id} className="hover:bg-muted/30">
                       <td className="py-3 pr-4">
                         <p className="font-medium">{item.member.fullName}</p>
@@ -220,6 +229,12 @@ export default function AdminFreezePage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={items.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </CardContent>

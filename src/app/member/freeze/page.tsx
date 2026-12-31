@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,8 @@ export default function MemberFreezePage() {
   const [items, setItems] = React.useState<FreezeRequestItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 10;
 
   const [modalOpen, setModalOpen] = React.useState(false);
   const [startDate, setStartDate] = React.useState(() => format(new Date(), 'yyyy-MM-dd'));
@@ -143,7 +146,7 @@ export default function MemberFreezePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {items.map((item) => (
+                  {items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
                     <tr key={item.id}>
                       <td className="text-muted-foreground py-3 pr-4 text-xs">
                         {item.startDate} → {item.endDate}
@@ -184,6 +187,12 @@ export default function MemberFreezePage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={items.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </CardContent>

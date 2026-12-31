@@ -6,6 +6,7 @@ import { CalendarCheck2, CheckCircle2, Clock, UserX, XCircle } from 'lucide-reac
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatCard } from '@/components/shared/StatCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
@@ -20,6 +21,8 @@ export default function TrainerSummaryPage() {
   const [sessions, setSessions] = React.useState<TrainingSessionItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 10;
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -78,7 +81,15 @@ export default function TrainerSummaryPage() {
       <PageHeader
         title="Session Summary"
         description="Track your completed, upcoming, absent, and cancelled PT sessions."
-        actions={<MonthPicker value={monthFilter} onChange={setMonthFilter} />}
+        actions={
+          <MonthPicker
+            value={monthFilter}
+            onChange={(m) => {
+              setMonthFilter(m);
+              setPage(1);
+            }}
+          />
+        }
       />
 
       {loading ? (
@@ -158,7 +169,7 @@ export default function TrainerSummaryPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {filtered.map((s) => (
+                      {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => (
                         <tr key={s.id}>
                           <td className="py-3 pr-4">
                             <p className="font-medium">{s.member.fullName}</p>
@@ -175,6 +186,12 @@ export default function TrainerSummaryPage() {
                       ))}
                     </tbody>
                   </table>
+                  <Pagination
+                    page={page}
+                    totalItems={filtered.length}
+                    pageSize={PAGE_SIZE}
+                    onPageChange={setPage}
+                  />
                 </div>
               )}
             </CardContent>

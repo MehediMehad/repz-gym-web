@@ -66,7 +66,7 @@ export default function TrainerProfilePage() {
     setSavingPassword(true);
     try {
       await apiRequest('/auth/change-password', {
-        method: 'POST',
+        method: 'PATCH',
         body: { currentPassword, newPassword },
       });
       setCurrentPassword('');

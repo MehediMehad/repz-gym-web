@@ -22,10 +22,11 @@ export const ADMIN_OWNER_NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export function getAdminNavItems(role?: UserRole): NavItem[] {
+  const profileItem: NavItem = { href: '/admin/profile', label: 'Profile & Password' };
   if (role === 'OWNER') {
-    return [...ADMIN_BASE_NAV_ITEMS, ...ADMIN_OWNER_NAV_ITEMS];
+    return [...ADMIN_BASE_NAV_ITEMS, ...ADMIN_OWNER_NAV_ITEMS, profileItem];
   }
-  return [...ADMIN_BASE_NAV_ITEMS];
+  return [...ADMIN_BASE_NAV_ITEMS, profileItem];
 }
 
 export const MEMBER_NAV_ITEMS: readonly NavItem[] = [

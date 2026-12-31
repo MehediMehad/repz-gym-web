@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Check, Copy, Loader2, Printer, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
+import { Pagination } from '@/components/shared/Pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
@@ -28,6 +29,8 @@ export default function MemberPaymentsPage() {
   const [plans, setPlans] = useState<MemberDashboardData['availablePlans']>([]);
   const [methods, setMethods] = useState<PublicPaymentMethods | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   const [renewOpen, setRenewOpen] = useState(false);
   const [planId, setPlanId] = useState('');
@@ -174,7 +177,7 @@ export default function MemberPaymentsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {payments.map((p) => (
+                  {payments.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => (
                     <tr key={p.id}>
                       <td className="text-muted-foreground py-3 pr-4 text-xs">
                         {new Date(p.createdAt).toLocaleDateString()}
@@ -219,6 +222,12 @@ export default function MemberPaymentsPage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={payments.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </CardContent>

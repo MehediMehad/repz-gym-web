@@ -17,6 +17,7 @@ const QrScannerPanel = dynamic(
   }
 );
 import { Badge } from '@/components/ui/badge';
+import { Pagination } from '@/components/shared/Pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/date-picker';
@@ -48,6 +49,8 @@ export default function AdminAttendancePage() {
   const [data, setData] = useState<AdminAttendanceList | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
   const [isCheckInOpen, setIsCheckInOpen] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [busy, setBusy] = useState(false);
@@ -216,6 +219,7 @@ export default function AdminAttendancePage() {
             value={selectedDate}
             onChange={(nextDate) => {
               setSelectedDate(nextDate);
+              setPage(1);
               void loadList(nextDate, search);
             }}
           />
@@ -259,6 +263,7 @@ export default function AdminAttendancePage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              setPage(1);
               void loadList(selectedDate, search);
             }}
             className="flex gap-2"
@@ -299,7 +304,7 @@ export default function AdminAttendancePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {data.items.map((item) => (
+                  {data.items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
                     <tr key={item.id}>
                       <td className="py-3 pr-4">
                         <p className="font-medium">{item.member.fullName}</p>
@@ -331,6 +336,12 @@ export default function AdminAttendancePage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={data.items.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </CardContent>

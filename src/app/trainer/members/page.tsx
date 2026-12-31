@@ -6,6 +6,7 @@ import { Activity, Search } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
 import { Button } from '@/components/ui/button';
@@ -29,6 +30,8 @@ export default function TrainerMembersPage() {
   const [statusFilter, setStatusFilter] = React.useState('ALL');
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 10;
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -94,12 +97,21 @@ export default function TrainerMembersPage() {
               />
               <Input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search name, code, phone..."
                 className="w-full pl-9 sm:w-64"
               />
             </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <Select
+              value={statusFilter}
+              onValueChange={(s) => {
+                setStatusFilter(s);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="w-full sm:w-36" aria-label="Filter by status">
                 <SelectValue />
               </SelectTrigger>
@@ -136,7 +148,7 @@ export default function TrainerMembersPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {filtered.map((m) => (
+                  {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((m) => (
                     <tr key={m.id} className="hover:bg-muted/30">
                       <td className="py-3 pr-4">
                         <Link
@@ -169,6 +181,12 @@ export default function TrainerMembersPage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={filtered.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </CardContent>

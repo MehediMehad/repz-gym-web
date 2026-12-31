@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CheckCircle2, Loader2, Plus, Printer, Search, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/AuthProvider';
+import { Pagination } from '@/components/shared/Pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,6 +38,10 @@ export default function AdminPaymentsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [queuePage, setQueuePage] = useState(1);
+  const [allPage, setAllPage] = useState(1);
+  const [totalPayments, setTotalPayments] = useState(0);
+  const PAGE_SIZE = 10;
 
   // Reject modal
   const [rejectTarget, setRejectTarget] = useState<PaymentItem | null>(null);
@@ -57,9 +62,12 @@ export default function AdminPaymentsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const loadData = useCallback(
-    async (q = search) => {
+    async (q = search, targetPage = allPage) => {
       try {
-        const params = new URLSearchParams({ limit: '50' });
+        const params = new URLSearchParams({
+          page: String(targetPage),
+          limit: String(PAGE_SIZE),
+        });
         if (q.trim()) params.set('search', q.trim());
 
         const [qRes, allRes, mRes] = await Promise.all([
@@ -69,6 +77,8 @@ export default function AdminPaymentsPage() {
         ]);
         setQueue(qRes.data.items);
         setPayments(allRes.data.items);
+        setTotalPayments(allRes.data.pagination.total);
+        setAllPage(targetPage);
         setMembers(mRes.data.items);
       } catch (err) {
         toast.error(err instanceof ApiClientError ? err.message : 'Failed to load payments.');
@@ -76,7 +86,7 @@ export default function AdminPaymentsPage() {
         setIsLoading(false);
       }
     },
-    [search]
+    [allPage, search]
   );
 
   useEffect(() => {
@@ -85,12 +95,13 @@ export default function AdminPaymentsPage() {
       try {
         const [qRes, allRes, mRes] = await Promise.all([
           apiRequest<{ items: PaymentItem[] }>('/payments/verification-queue'),
-          apiRequest<PaginatedResult<PaymentItem>>('/payments?limit=50'),
+          apiRequest<PaginatedResult<PaymentItem>>(`/payments?page=1&limit=${PAGE_SIZE}`),
           apiRequest<PaginatedResult<MemberListItem>>('/members?limit=100'),
         ]);
         if (!active) return;
         setQueue(qRes.data.items);
         setPayments(allRes.data.items);
+        setTotalPayments(allRes.data.pagination.total);
         setMembers(mRes.data.items);
       } catch (err) {
         if (active) {
@@ -213,7 +224,7 @@ export default function AdminPaymentsPage() {
           variant={tab === 'ALL' ? 'default' : 'outline'}
           onClick={() => setTab('ALL')}
         >
-          All Payments ({payments.length})
+          All Payments ({totalPayments})
         </Button>
       </div>
 
@@ -243,7 +254,7 @@ export default function AdminPaymentsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {queue.map((item) => (
+                    {queue.slice((queuePage - 1) * PAGE_SIZE, queuePage * PAGE_SIZE).map((item) => (
                       <tr key={item.id}>
                         <td className="py-3 pr-4">
                           <Link
@@ -302,6 +313,12 @@ export default function AdminPaymentsPage() {
                     ))}
                   </tbody>
                 </table>
+                <Pagination
+                  page={queuePage}
+                  totalItems={queue.length}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setQueuePage}
+                />
               </div>
             )}
           </CardContent>
@@ -317,13 +334,13 @@ export default function AdminPaymentsPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') void loadData(search);
+                    if (e.key === 'Enter') void loadData(search, 1);
                   }}
                   placeholder="TrxID, sender, receipt..."
                   className="pl-9 sm:w-64"
                 />
               </div>
-              <Button variant="outline" onClick={() => void loadData(search)}>
+              <Button variant="outline" onClick={() => void loadData(search, 1)}>
                 Search
               </Button>
             </div>
@@ -386,6 +403,12 @@ export default function AdminPaymentsPage() {
                     ))}
                   </tbody>
                 </table>
+                <Pagination
+                  page={allPage}
+                  totalItems={totalPayments}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={(nextPage) => void loadData(search, nextPage)}
+                />
               </div>
             )}
           </CardContent>

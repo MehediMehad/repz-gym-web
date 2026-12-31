@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
 import { Badge } from '@/components/ui/badge';
@@ -36,6 +37,8 @@ export default function AdminAnnouncementsPage() {
   const [items, setItems] = React.useState<AnnouncementItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 6;
 
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<AnnouncementItem | null>(null);
@@ -189,7 +192,7 @@ export default function AdminAnnouncementsPage() {
         />
       ) : (
         <div className="space-y-4">
-          {items.map((item) => (
+          {items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
             <Card key={item.id}>
               <CardHeader className="space-y-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -243,6 +246,12 @@ export default function AdminAnnouncementsPage() {
               </CardContent>
             </Card>
           ))}
+          <Pagination
+            page={page}
+            totalItems={items.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         </div>
       )}
 

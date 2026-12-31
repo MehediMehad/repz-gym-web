@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatCard } from '@/components/shared/StatCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
@@ -40,6 +41,8 @@ export default function AdminSchedulePage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [bookingOpen, setBookingOpen] = React.useState(false);
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 10;
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -107,7 +110,13 @@ export default function AdminSchedulePage() {
         description="Manage personal training bookings, confirmations, and completions."
         actions={
           <>
-            <DatePicker value={dateFilter} onChange={setDateFilter} />
+            <DatePicker
+              value={dateFilter}
+              onChange={(d) => {
+                setDateFilter(d);
+                setPage(1);
+              }}
+            />
             <Button onClick={() => setBookingOpen(true)} disabled={trainers.length === 0}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
               Book Session
@@ -135,7 +144,13 @@ export default function AdminSchedulePage() {
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-base">Booked Sessions</CardTitle>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select
+            value={statusFilter}
+            onValueChange={(s) => {
+              setStatusFilter(s);
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-40" aria-label="Filter by status">
               <SelectValue placeholder="All Statuses" />
             </SelectTrigger>
@@ -173,7 +188,7 @@ export default function AdminSchedulePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {sessions.map((s) => (
+                  {sessions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => (
                     <tr key={s.id} className="hover:bg-muted/30">
                       <td className="py-3 pr-4">
                         <p className="font-medium">{s.member.fullName}</p>
@@ -211,6 +226,12 @@ export default function AdminSchedulePage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={sessions.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </CardContent>

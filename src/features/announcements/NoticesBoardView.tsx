@@ -5,6 +5,7 @@ import { Megaphone, Pin } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,6 +26,8 @@ export function NoticesBoardView() {
   const [priorityFilter, setPriorityFilter] = React.useState('ALL');
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 6;
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -70,7 +73,13 @@ export function NoticesBoardView() {
         title="Announcements & Notices"
         description="Stay up to date with holiday notices, events, and updates from Repz Gym."
         actions={
-          <Select value={priorityFilter} onValueChange={setPriorityFilter}>
+          <Select
+            value={priorityFilter}
+            onValueChange={(p) => {
+              setPriorityFilter(p);
+              setPage(1);
+            }}
+          >
             <SelectTrigger className="w-40" aria-label="Filter by priority">
               <SelectValue placeholder="All Notices" />
             </SelectTrigger>
@@ -95,7 +104,7 @@ export function NoticesBoardView() {
         />
       ) : (
         <div className="space-y-4">
-          {filtered.map((item) => (
+          {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
             <Card key={item.id} className={item.isPinned ? 'border-primary/40' : undefined}>
               <CardHeader className="space-y-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -124,6 +133,12 @@ export function NoticesBoardView() {
               </CardContent>
             </Card>
           ))}
+          <Pagination
+            page={page}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
         </div>
       )}
     </div>

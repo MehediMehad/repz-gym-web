@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,8 @@ export default function TrainerSchedulePage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [editorOpen, setEditorOpen] = React.useState(false);
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 10;
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -134,7 +137,7 @@ export default function TrainerSchedulePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {sessions.map((s) => (
+                  {sessions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => (
                     <tr key={s.id} className="hover:bg-muted/30">
                       <td className="py-3 pr-4">
                         <p className="font-medium">{s.member.fullName}</p>
@@ -171,6 +174,12 @@ export default function TrainerSchedulePage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={sessions.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </CardContent>

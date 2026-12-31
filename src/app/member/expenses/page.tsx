@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatCard } from '@/components/shared/StatCard';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
 import { Badge } from '@/components/ui/badge';
@@ -52,6 +53,8 @@ export default function MemberExpensesPage() {
 
   const [monthFilter, setMonthFilter] = React.useState(() => format(new Date(), 'yyyy-MM'));
   const [categoryFilter, setCategoryFilter] = React.useState('ALL');
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 10;
 
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<MemberExpenseItem | null>(null);
@@ -251,8 +254,20 @@ export default function MemberExpensesPage() {
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-base">Expense Ledger</CardTitle>
           <div className="flex flex-wrap items-center gap-2">
-            <MonthPicker value={monthFilter} onChange={setMonthFilter} />
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <MonthPicker
+              value={monthFilter}
+              onChange={(m) => {
+                setMonthFilter(m);
+                setPage(1);
+              }}
+            />
+            <Select
+              value={categoryFilter}
+              onValueChange={(c) => {
+                setCategoryFilter(c);
+                setPage(1);
+              }}
+            >
               <SelectTrigger className="w-40" aria-label="Filter by category">
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
@@ -296,7 +311,7 @@ export default function MemberExpensesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {data.items.map((item) => (
+                  {data.items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
                     <tr key={item.id} className="hover:bg-muted/30">
                       <td className="py-3 pr-4">
                         <p className="font-medium">{item.title}</p>
@@ -341,6 +356,12 @@ export default function MemberExpensesPage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={data.items.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </CardContent>

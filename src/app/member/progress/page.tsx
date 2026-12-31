@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { Pagination } from '@/components/shared/Pagination';
 import { StatCard } from '@/components/shared/StatCard';
 import { TableSkeleton } from '@/components/shared/TableSkeleton';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +36,8 @@ export default function MemberProgressPage() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [modalOpen, setModalOpen] = React.useState(false);
+  const [page, setPage] = React.useState(1);
+  const PAGE_SIZE = 10;
 
   const loadProgress = React.useCallback(async () => {
     setLoading(true);
@@ -222,7 +225,7 @@ export default function MemberProgressPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y">
-                      {data.items.map((item) => (
+                      {data.items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
                         <tr key={item.id} className="hover:bg-muted/30">
                           <td className="text-muted-foreground py-3 pr-4 text-xs">
                             {item.recordedAt}
@@ -271,6 +274,12 @@ export default function MemberProgressPage() {
                       ))}
                     </tbody>
                   </table>
+                  <Pagination
+                    page={page}
+                    totalItems={data.items.length}
+                    pageSize={PAGE_SIZE}
+                    onPageChange={setPage}
+                  />
                 </div>
               )}
             </CardContent>

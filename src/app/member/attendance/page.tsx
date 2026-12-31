@@ -16,6 +16,7 @@ const QrPassCard = dynamic(
   }
 );
 import { Badge } from '@/components/ui/badge';
+import { Pagination } from '@/components/shared/Pagination';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
@@ -28,6 +29,8 @@ export default function MemberAttendancePage() {
   const [qrOpen, setQrOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 10;
 
   useEffect(() => {
     let active = true;
@@ -91,7 +94,7 @@ export default function MemberAttendancePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {items.map((row) => (
+                  {items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((row) => (
                     <tr key={row.id}>
                       <td className="py-3 pr-4 font-mono text-xs">{row.date}</td>
                       <td className="py-3 pr-4">{new Date(row.checkInAt).toLocaleTimeString()}</td>
@@ -105,6 +108,12 @@ export default function MemberAttendancePage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                page={page}
+                totalItems={items.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </CardContent>
