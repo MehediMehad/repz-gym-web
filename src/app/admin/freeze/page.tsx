@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, PauseCircle, X } from 'lucide-react';
+import { Check, Eye, PauseCircle, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -23,6 +23,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { freezeApi } from '@/features/freeze/api';
 import { getApiErrorMessage } from '@/lib/api';
+import { formatDateTime } from '@/lib/format';
 import type { FreezeRequestItem } from '@/types/freeze';
 
 export default function AdminFreezePage() {
@@ -37,6 +38,8 @@ export default function AdminFreezePage() {
   } | null>(null);
   const [adminNote, setAdminNote] = React.useState('');
   const [reviewing, setReviewing] = React.useState(false);
+
+  const [viewTarget, setViewTarget] = React.useState<FreezeRequestItem | null>(null);
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -168,40 +171,50 @@ export default function AdminFreezePage() {
                         {item.startDate} → {item.endDate}
                       </td>
                       <td className="py-3 pr-4 font-semibold">{item.daysCount}d</td>
-                      <td className="max-w-xs truncate py-3 pr-4 text-xs">{item.reason}</td>
+                      <td className="max-w-xs py-3 pr-4 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setViewTarget(item)}
+                          className="hover:text-primary line-clamp-2 text-left break-words transition"
+                        >
+                          {item.reason}
+                        </button>
+                      </td>
                       <td className="py-3 pr-4">
                         <StatusBadge status={item.status} />
                       </td>
                       <td className="py-3 text-right">
-                        {item.status === 'PENDING' ? (
-                          <div className="inline-flex items-center gap-1.5">
-                            <Button
-                              size="sm"
-                              onClick={() => {
-                                setAdminNote('');
-                                setReviewTarget({ item, action: 'APPROVED' });
-                              }}
-                            >
-                              <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                              Approve
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setAdminNote('');
-                                setReviewTarget({ item, action: 'REJECTED' });
-                              }}
-                            >
-                              <X className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                              Reject
-                            </Button>
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground text-xs">
-                            {item.adminNote || 'Reviewed'}
-                          </span>
-                        )}
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => setViewTarget(item)}>
+                            <Eye className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                            View
+                          </Button>
+                          {item.status === 'PENDING' && (
+                            <>
+                              <Button
+                                size="sm"
+                                onClick={() => {
+                                  setAdminNote('');
+                                  setReviewTarget({ item, action: 'APPROVED' });
+                                }}
+                              >
+                                <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setAdminNote('');
+                                  setReviewTarget({ item, action: 'REJECTED' });
+                                }}
+                              >
+                                <X className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                Reject
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -257,6 +270,102 @@ export default function AdminFreezePage() {
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(viewTarget)}
+        onOpenChange={(open) => {
+          if (!open) setViewTarget(null);
+        }}
+        title={viewTarget ? `Freeze Request — ${viewTarget.member.fullName}` : 'Freeze Request'}
+        description={
+          viewTarget ? `${viewTarget.member.memberCode} • ${viewTarget.member.phone}` : undefined
+        }
+        className="max-h-[90vh] max-w-xl overflow-y-auto"
+      >
+        {viewTarget && (
+          <div className="space-y-4 text-sm">
+            <div className="bg-background/60 grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
+              <div>
+                <p className="text-muted-foreground text-xs">Plan</p>
+                <p className="font-medium">{viewTarget.membership.planName}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground text-xs">Status</p>
+                <div className="mt-1">
+                  <StatusBadge status={viewTarget.status} />
+                </div>
+              </div>
+              <div>
+                <p className="text-muted-foreground text-xs">Freeze Dates</p>
+                <p className="font-medium">
+                  {viewTarget.startDate} → {viewTarget.endDate}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground text-xs">Duration</p>
+                <p className="font-semibold">{viewTarget.daysCount} days</p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-muted-foreground text-xs font-medium uppercase">Member Reason</p>
+              <div className="bg-muted/30 rounded-lg border p-3.5 text-sm break-words whitespace-pre-line">
+                {viewTarget.reason}
+              </div>
+            </div>
+
+            {(viewTarget.adminNote || viewTarget.reviewedBy) && (
+              <div className="space-y-1.5">
+                <p className="text-muted-foreground text-xs font-medium uppercase">Admin Note</p>
+                <div className="bg-muted/30 rounded-lg border p-3.5 text-sm break-words whitespace-pre-line">
+                  {viewTarget.adminNote || 'No note provided.'}
+                </div>
+                {viewTarget.reviewedBy && (
+                  <p className="text-muted-foreground text-xs">
+                    Reviewed by {viewTarget.reviewedBy.fullName}
+                    {viewTarget.reviewedAt ? ` • ${formatDateTime(viewTarget.reviewedAt)}` : ''}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+              {viewTarget.status === 'PENDING' && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const target = viewTarget;
+                      setViewTarget(null);
+                      setAdminNote('');
+                      setReviewTarget({ item: target, action: 'REJECTED' });
+                    }}
+                  >
+                    <X className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    Reject
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const target = viewTarget;
+                      setViewTarget(null);
+                      setAdminNote('');
+                      setReviewTarget({ item: target, action: 'APPROVED' });
+                    }}
+                  >
+                    <Check className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    Approve
+                  </Button>
+                </>
+              )}
+              <Button type="button" variant="outline" onClick={() => setViewTarget(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
       </Dialog>
     </div>
   );

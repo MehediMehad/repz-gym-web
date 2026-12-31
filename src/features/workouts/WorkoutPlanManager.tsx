@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Dumbbell, Pencil, Plus, Trash2, UserPlus } from 'lucide-react';
+import { Dumbbell, Eye, Pencil, Plus, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -72,6 +72,8 @@ export function WorkoutPlanManager({
   const [assignMemberId, setAssignMemberId] = React.useState('');
   const [assignNotes, setAssignNotes] = React.useState('');
   const [assigning, setAssigning] = React.useState(false);
+
+  const [viewingPlan, setViewingPlan] = React.useState<WorkoutPlanItem | null>(null);
 
   const fetchAll = React.useCallback(async () => {
     setLoading(true);
@@ -391,31 +393,37 @@ export function WorkoutPlanManager({
                   </div>
                 </div>
 
-                {canManage && (
-                  <div className="flex flex-wrap items-center gap-2 pt-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => openAssignModal(plan.id)}
-                      disabled={!plan.isActive}
-                    >
-                      <UserPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                      Assign
-                    </Button>
-                    <Button size="sm" variant="outline" onClick={() => openEditModal(plan)}>
-                      <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                      Edit
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-muted-foreground ml-auto"
-                      onClick={() => void handleToggleActive(plan)}
-                    >
-                      {plan.isActive ? 'Archive' : 'Activate'}
-                    </Button>
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-2 pt-2">
+                  <Button size="sm" variant="outline" onClick={() => setViewingPlan(plan)}>
+                    <Eye className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    View
+                  </Button>
+                  {canManage && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openAssignModal(plan.id)}
+                        disabled={!plan.isActive}
+                      >
+                        <UserPlus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                        Assign
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => openEditModal(plan)}>
+                        <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-muted-foreground ml-auto"
+                        onClick={() => void handleToggleActive(plan)}
+                      >
+                        {plan.isActive ? 'Archive' : 'Activate'}
+                      </Button>
+                    </>
+                  )}
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -641,6 +649,119 @@ export function WorkoutPlanManager({
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(viewingPlan)}
+        onOpenChange={(open) => {
+          if (!open) setViewingPlan(null);
+        }}
+        title={viewingPlan?.title ?? 'Workout Plan Details'}
+        description={
+          viewingPlan
+            ? [viewingPlan.goal || 'General Fitness', viewingPlan.difficulty]
+                .filter(Boolean)
+                .join(' • ')
+            : undefined
+        }
+        className="max-h-[90vh] max-w-3xl overflow-y-auto"
+      >
+        {viewingPlan && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3.5 text-xs">
+              <div className="flex flex-wrap items-center gap-4">
+                <div>
+                  <span className="text-muted-foreground">Status: </span>
+                  <StatusBadge status={viewingPlan.isActive ? 'ACTIVE' : 'INACTIVE'} />
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Days: </span>
+                  <span className="font-semibold">{viewingPlan.days.length}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Active Members: </span>
+                  <span className="font-semibold">{viewingPlan.activeAssignments}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Created By: </span>
+                  <span className="font-semibold">{viewingPlan.createdBy}</span>
+                </div>
+              </div>
+            </div>
+
+            {viewingPlan.description && (
+              <p className="text-muted-foreground text-sm whitespace-pre-line">
+                {viewingPlan.description}
+              </p>
+            )}
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {viewingPlan.days.map((d, dayIdx) => (
+                <div key={`${viewingPlan.id}-day-${dayIdx}`} className="rounded-lg border p-4">
+                  <div className="mb-3 border-b pb-2">
+                    <h3 className="text-sm font-semibold">{d.day}</h3>
+                    {d.focus && <p className="text-muted-foreground text-xs">{d.focus}</p>}
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="text-muted-foreground border-b uppercase">
+                        <tr>
+                          <th className="py-1.5 pr-2 font-medium">Exercise</th>
+                          <th className="py-1.5 pr-2 font-medium">Sets</th>
+                          <th className="py-1.5 font-medium">Reps</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {d.exercises.map((ex, exIdx) => (
+                          <tr key={`${ex.name}-${exIdx}`}>
+                            <td className="py-2 pr-2 font-medium">{ex.name}</td>
+                            <td className="text-muted-foreground py-2 pr-2">{ex.sets || '—'}</td>
+                            <td className="text-muted-foreground py-2">{ex.reps || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+              {canManage && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!viewingPlan.isActive}
+                    onClick={() => {
+                      const planId = viewingPlan.id;
+                      setViewingPlan(null);
+                      openAssignModal(planId);
+                    }}
+                  >
+                    <UserPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    Assign
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const plan = viewingPlan;
+                      setViewingPlan(null);
+                      openEditModal(plan);
+                    }}
+                  >
+                    <Pencil className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    Edit Plan
+                  </Button>
+                </>
+              )}
+              <Button type="button" onClick={() => setViewingPlan(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
       </Dialog>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
-import { PauseCircle, Plus } from 'lucide-react';
+import { Eye, PauseCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { freezeApi } from '@/features/freeze/api';
 import { getApiErrorMessage } from '@/lib/api';
+import { formatDateTime } from '@/lib/format';
 import type { FreezeRequestItem } from '@/types/freeze';
 
 export default function MemberFreezePage() {
@@ -29,6 +30,8 @@ export default function MemberFreezePage() {
   const [endDate, setEndDate] = React.useState(() => format(addDays(new Date(), 6), 'yyyy-MM-dd'));
   const [reason, setReason] = React.useState('');
   const [submitting, setSubmitting] = React.useState(false);
+
+  const [viewTarget, setViewTarget] = React.useState<FreezeRequestItem | null>(null);
 
   const loadData = React.useCallback(async () => {
     setLoading(true);
@@ -135,7 +138,8 @@ export default function MemberFreezePage() {
                     <th className="py-3 pr-4 font-medium">Days</th>
                     <th className="py-3 pr-4 font-medium">Reason</th>
                     <th className="py-3 pr-4 font-medium">Status</th>
-                    <th className="py-3 font-medium">Admin Note</th>
+                    <th className="py-3 pr-4 font-medium">Admin Note</th>
+                    <th className="py-3 text-right font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -145,12 +149,36 @@ export default function MemberFreezePage() {
                         {item.startDate} → {item.endDate}
                       </td>
                       <td className="py-3 pr-4 font-semibold">{item.daysCount}d</td>
-                      <td className="max-w-xs truncate py-3 pr-4 text-xs">{item.reason}</td>
+                      <td className="max-w-xs py-3 pr-4 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setViewTarget(item)}
+                          className="hover:text-primary line-clamp-2 text-left break-words transition"
+                        >
+                          {item.reason}
+                        </button>
+                      </td>
                       <td className="py-3 pr-4">
                         <StatusBadge status={item.status} />
                       </td>
-                      <td className="text-muted-foreground max-w-xs truncate py-3 text-xs">
-                        {item.adminNote ?? '—'}
+                      <td className="text-muted-foreground max-w-xs py-3 pr-4 text-xs">
+                        {item.adminNote ? (
+                          <button
+                            type="button"
+                            onClick={() => setViewTarget(item)}
+                            className="hover:text-primary line-clamp-2 text-left break-words transition"
+                          >
+                            {item.adminNote}
+                          </button>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="py-3 text-right">
+                        <Button size="sm" variant="outline" onClick={() => setViewTarget(item)}>
+                          <Eye className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                          View
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -212,6 +240,61 @@ export default function MemberFreezePage() {
             </Button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(viewTarget)}
+        onOpenChange={(open) => {
+          if (!open) setViewTarget(null);
+        }}
+        title="Freeze Request Details"
+        description={viewTarget ? `${viewTarget.startDate} → ${viewTarget.endDate}` : undefined}
+        className="max-h-[90vh] max-w-xl overflow-y-auto"
+      >
+        {viewTarget && (
+          <div className="space-y-4 text-sm">
+            <div className="bg-background/60 grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
+              <div>
+                <p className="text-muted-foreground text-xs">Duration</p>
+                <p className="font-semibold">{viewTarget.daysCount} days</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground text-xs">Status</p>
+                <div className="mt-1">
+                  <StatusBadge status={viewTarget.status} />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-muted-foreground text-xs font-medium uppercase">Your Reason</p>
+              <div className="bg-muted/30 rounded-lg border p-3.5 text-sm break-words whitespace-pre-line">
+                {viewTarget.reason}
+              </div>
+            </div>
+
+            {(viewTarget.adminNote || viewTarget.reviewedBy) && (
+              <div className="space-y-1.5">
+                <p className="text-muted-foreground text-xs font-medium uppercase">Admin Note</p>
+                <div className="bg-muted/30 rounded-lg border p-3.5 text-sm break-words whitespace-pre-line">
+                  {viewTarget.adminNote || 'No note provided.'}
+                </div>
+                {viewTarget.reviewedBy && (
+                  <p className="text-muted-foreground text-xs">
+                    Reviewed by {viewTarget.reviewedBy.fullName}
+                    {viewTarget.reviewedAt ? ` • ${formatDateTime(viewTarget.reviewedAt)}` : ''}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="flex justify-end border-t pt-3">
+              <Button type="button" variant="outline" onClick={() => setViewTarget(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
       </Dialog>
     </div>
   );
