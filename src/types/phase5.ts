@@ -63,7 +63,11 @@ export interface TrainerDashboardData {
   trainer: {
     id: string;
     fullName: string;
+    email?: string;
+    phone?: string | null;
     specialization: string | null;
+    bio?: string | null;
+    experienceYrs?: number | null;
     schedule: string | null;
   };
   members: TrainerDashboardMember[];

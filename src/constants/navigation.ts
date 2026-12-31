@@ -44,8 +44,11 @@ export const MEMBER_NAV_ITEMS: readonly NavItem[] = [
 
 export const TRAINER_NAV_ITEMS: readonly NavItem[] = [
   { href: '/trainer', label: 'My Workspace' },
+  { href: '/trainer/members', label: 'My Members' },
   { href: '/trainer/schedule', label: 'Schedule' },
+  { href: '/trainer/summary', label: 'Session Summary' },
   { href: '/trainer/workouts', label: 'Workouts' },
   { href: '/trainer/diets', label: 'Diet Plans' },
   { href: '/trainer/notices', label: 'Notices' },
+  { href: '/trainer/profile', label: 'Profile & Password' },
 ];

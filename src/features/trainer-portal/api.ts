@@ -19,4 +19,16 @@ export const trainerPortalApi = {
   memberWorkout() {
     return apiRequest<{ workout: MemberWorkoutData | null }>('/member/workout');
   },
+
+  updateProfile(payload: {
+    fullName?: string;
+    specialization?: string | null;
+    bio?: string | null;
+    experienceYrs?: number | null;
+  }) {
+    return apiRequest('/trainer/profile', {
+      method: 'PATCH',
+      body: payload,
+    });
+  },
 };
