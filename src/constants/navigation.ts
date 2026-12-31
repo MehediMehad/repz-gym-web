@@ -35,6 +35,7 @@ export const MEMBER_NAV_ITEMS: readonly NavItem[] = [
   { href: '/member/diet', label: 'My Diet' },
   { href: '/member/sessions', label: 'PT Sessions' },
   { href: '/member/payments', label: 'Payments & Renew' },
+  { href: '/member/expenses', label: 'My Expenses' },
   { href: '/member/freeze', label: 'Freeze Request' },
   { href: '/member/attendance', label: 'Attendance' },
   { href: '/member/profile', label: 'Profile & Password' },
