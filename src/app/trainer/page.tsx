@@ -2,7 +2,15 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { Dumbbell, NotebookPen, UserPlus, Users } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  Dumbbell,
+  MessageCircle,
+  NotebookPen,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -22,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { NoticeBoardCard } from '@/features/announcements/NoticeBoardCard';
 import { trainerPortalApi } from '@/features/trainer-portal/api';
 import { workoutsApi } from '@/features/workouts/api';
 import { getApiErrorMessage } from '@/lib/api';
@@ -30,6 +39,7 @@ import type { TrainerDashboardData, TrainerDashboardMember, WorkoutPlanItem } fr
 
 export default function TrainerDashboardPage() {
   const [data, setData] = React.useState<TrainerDashboardData | null>(null);
+  const [mountTime] = React.useState(() => Date.now());
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -134,6 +144,29 @@ export default function TrainerDashboardPage() {
   const assignedCount = data?.members.length ?? 0;
   const withWorkoutCount = data?.members.filter((m) => m.activeWorkout !== null).length ?? 0;
 
+  const inactiveMembers = React.useMemo(() => {
+    if (!data) return [];
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+    const cutoff = mountTime - sevenDaysMs;
+    return data.members.filter(
+      (m) =>
+        m.status === 'ACTIVE' && (!m.lastCheckInAt || new Date(m.lastCheckInAt).getTime() < cutoff)
+    );
+  }, [data, mountTime]);
+
+  function toWhatsAppUrl(phone: string, fullName: string) {
+    const digits = phone.replace(/\D/g, '');
+    const bdPhone = digits.startsWith('88')
+      ? digits
+      : digits.startsWith('0')
+        ? `88${digits}`
+        : digits;
+    const text = encodeURIComponent(
+      `Assalamu Alaikum ${fullName}, we missed you at Repz Gym this week! Everything okay? Let me know when you're coming next.`
+    );
+    return `https://wa.me/${bdPhone}?text=${text}`;
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -153,6 +186,8 @@ export default function TrainerDashboardPage() {
         }
       />
 
+      <NoticeBoardCard />
+
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Assigned Members"
@@ -166,6 +201,46 @@ export default function TrainerDashboardPage() {
           tone="warning"
         />
       </div>
+
+      {inactiveMembers.length > 0 && (
+        <Card className="border-amber-500/40 bg-amber-500/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base text-amber-400">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              Inactive Members Alert ({inactiveMembers.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {inactiveMembers.map((m) => (
+              <div
+                key={m.id}
+                className="bg-background/70 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-sm"
+              >
+                <div>
+                  <Link
+                    href={`/trainer/members/${m.id}`}
+                    className="hover:text-primary font-medium"
+                  >
+                    {m.fullName}
+                  </Link>
+                  <p className="text-muted-foreground text-xs">
+                    Last check-in: {m.lastCheckInAt ? formatShortDate(m.lastCheckInAt) : 'Never'}
+                  </p>
+                </div>
+                <Button asChild size="sm" variant="outline">
+                  <a href={toWhatsAppUrl(m.phone, m.fullName)} target="_blank" rel="noreferrer">
+                    <MessageCircle
+                      className="mr-1 h-3.5 w-3.5 text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    Follow Up
+                  </a>
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -198,7 +273,12 @@ export default function TrainerDashboardPage() {
                   {data.members.map((m) => (
                     <tr key={m.id} className="hover:bg-muted/30">
                       <td className="py-3 pr-4">
-                        <p className="font-medium">{m.fullName}</p>
+                        <Link
+                          href={`/trainer/members/${m.id}`}
+                          className="hover:text-primary font-medium transition"
+                        >
+                          {m.fullName}
+                        </Link>
                         <p className="text-muted-foreground text-xs">{m.memberCode}</p>
                       </td>
                       <td className="py-3 pr-4 text-xs">{m.phone}</td>
@@ -224,6 +304,12 @@ export default function TrainerDashboardPage() {
                       </td>
                       <td className="py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          <Button asChild size="sm" variant="outline">
+                            <Link href={`/trainer/members/${m.id}`}>
+                              <Activity className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                              Progress
+                            </Link>
+                          </Button>
                           <Button
                             size="sm"
                             variant={m.activeWorkout ? 'outline' : 'default'}

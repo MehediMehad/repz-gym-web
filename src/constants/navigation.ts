@@ -11,6 +11,7 @@ export const ADMIN_BASE_NAV_ITEMS: readonly NavItem[] = [
   { href: '/admin/trainers', label: 'Trainers' },
   { href: '/admin/schedule', label: 'Schedule' },
   { href: '/admin/workouts', label: 'Workouts' },
+  { href: '/admin/diets', label: 'Diet Plans' },
   { href: '/admin/announcements', label: 'Announcements' },
   { href: '/admin/expenses', label: 'Expenses' },
 ];
@@ -31,6 +32,7 @@ export const MEMBER_NAV_ITEMS: readonly NavItem[] = [
   { href: '/member', label: 'Overview' },
   { href: '/member/progress', label: 'My Progress' },
   { href: '/member/workout', label: 'My Workout' },
+  { href: '/member/diet', label: 'My Diet' },
   { href: '/member/sessions', label: 'PT Sessions' },
   { href: '/member/payments', label: 'Payments & Renew' },
   { href: '/member/freeze', label: 'Freeze Request' },
@@ -42,4 +44,5 @@ export const TRAINER_NAV_ITEMS: readonly NavItem[] = [
   { href: '/trainer', label: 'My Workspace' },
   { href: '/trainer/schedule', label: 'Schedule' },
   { href: '/trainer/workouts', label: 'Workouts' },
+  { href: '/trainer/diets', label: 'Diet Plans' },
 ];
