@@ -12,6 +12,14 @@ import { ApiClientError } from '@/lib/api';
 import { getHomeRouteForRole, getSafeNextPath } from '@/lib/auth-redirect';
 import { loginFormSchema } from '@/features/auth/schemas';
 
+const DEMO_LOGIN_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === 'true';
+
+const DEMO_ACCOUNTS = [
+  { label: 'Manager', email: 'manager.demo@repzgym.com', password: 'ManagerDemo@2026' },
+  { label: 'Trainer', email: 'trainer.demo@repzgym.com', password: 'TrainerDemo@2026' },
+  { label: 'Member', email: 'member.demo@repzgym.com', password: 'MemberDemo@2026' },
+] as const;
+
 export function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
@@ -43,6 +51,26 @@ export function LoginForm() {
     setIsSubmitting(true);
     try {
       const user = await login(parsed.data);
+      const fallback = getHomeRouteForRole(user.role);
+      const nextRoute = getSafeNextPath(searchParams.get('next'), fallback);
+      router.replace(nextRoute);
+    } catch (err) {
+      const message =
+        err instanceof ApiClientError ? err.message : 'Unable to sign in. Please try again.';
+      setError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleDemoLogin(demoEmail: string, demoPassword: string) {
+    setError(null);
+    setFieldErrors({});
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setIsSubmitting(true);
+    try {
+      const user = await login({ email: demoEmail, password: demoPassword });
       const fallback = getHomeRouteForRole(user.role);
       const nextRoute = getSafeNextPath(searchParams.get('next'), fallback);
       router.replace(nextRoute);
@@ -134,6 +162,31 @@ export function LoginForm() {
             )}
           </Button>
         </form>
+
+        {DEMO_LOGIN_ENABLED && (
+          <div className="mt-5 space-y-2.5 border-t pt-4">
+            <p className="text-muted-foreground text-center text-xs font-medium tracking-wide uppercase">
+              Quick Demo Login
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <Button
+                  key={acc.label}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isSubmitting}
+                  onClick={() => void handleDemoLogin(acc.email, acc.password)}
+                >
+                  {acc.label}
+                </Button>
+              ))}
+            </div>
+            <p className="text-muted-foreground text-center text-[11px]">
+              Use your existing Owner credentials above to sign in as Owner.
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
