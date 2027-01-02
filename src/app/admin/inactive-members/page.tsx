@@ -244,13 +244,7 @@ export default function AdminInactiveMembersPage() {
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => handleBucketSelect('ALL')}
-          className={`bg-card rounded-xl border p-4 text-left transition ${
-            bucket === 'ALL' ? 'border-primary ring-primary/30 ring-1' : 'hover:border-border/80'
-          }`}
-        >
+        <div className="bg-card rounded-xl border p-4">
           <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
             <UserX className="h-4 w-4" aria-hidden="true" />
             Total Inactive (7+d)
@@ -259,58 +253,34 @@ export default function AdminInactiveMembersPage() {
           <p className="text-muted-foreground mt-1 text-xs">
             {summary.emailsSent} emailed · {summary.emailsFailed} failed
           </p>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => handleBucketSelect('GENTLE_7D')}
-          className={`bg-card rounded-xl border p-4 text-left transition ${
-            bucket === 'GENTLE_7D'
-              ? 'border-blue-500 ring-1 ring-blue-500/30'
-              : 'hover:border-border/80'
-          }`}
-        >
+        <div className="bg-card rounded-xl border p-4">
           <div className="flex items-center gap-2 text-xs font-medium text-blue-400">
             <Mail className="h-4 w-4" aria-hidden="true" />
             7–13 Days (Gentle)
           </div>
           <p className="mt-2 text-2xl font-bold">{summary.gentle7d}</p>
           <p className="text-muted-foreground mt-1 text-xs">Light check-in reminder</p>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => handleBucketSelect('CHECKIN_14D')}
-          className={`bg-card rounded-xl border p-4 text-left transition ${
-            bucket === 'CHECKIN_14D'
-              ? 'border-amber-500 ring-1 ring-amber-500/30'
-              : 'hover:border-border/80'
-          }`}
-        >
+        <div className="bg-card rounded-xl border p-4">
           <div className="flex items-center gap-2 text-xs font-medium text-amber-400">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             14–29 Days (At Risk)
           </div>
           <p className="mt-2 text-2xl font-bold">{summary.checkin14d}</p>
           <p className="text-muted-foreground mt-1 text-xs">Consider calling them</p>
-        </button>
+        </div>
 
-        <button
-          type="button"
-          onClick={() => handleBucketSelect('WINBACK_30D')}
-          className={`bg-card rounded-xl border p-4 text-left transition ${
-            bucket === 'WINBACK_30D'
-              ? 'border-red-500 ring-1 ring-red-500/30'
-              : 'hover:border-border/80'
-          }`}
-        >
+        <div className="bg-card rounded-xl border p-4">
           <div className="flex items-center gap-2 text-xs font-medium text-red-400">
             <UserX className="h-4 w-4" aria-hidden="true" />
             30+ Days (Win-back)
           </div>
           <p className="mt-2 text-2xl font-bold">{summary.winback30d}</p>
           <p className="text-muted-foreground mt-1 text-xs">High churn risk</p>
-        </button>
+        </div>
       </div>
 
       {/* Filters & Table */}
@@ -331,6 +301,18 @@ export default function AdminInactiveMembersPage() {
                 className="w-full pl-9 sm:w-64"
               />
             </form>
+
+            <Select value={bucket} onValueChange={(v) => handleBucketSelect(v as InactivityBucket)}>
+              <SelectTrigger className="w-full sm:w-44">
+                <SelectValue placeholder="Inactive Period" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Inactive (7+d)</SelectItem>
+                <SelectItem value="GENTLE_7D">7–13 Days (Gentle)</SelectItem>
+                <SelectItem value="CHECKIN_14D">14–29 Days (At Risk)</SelectItem>
+                <SelectItem value="WINBACK_30D">30+ Days (Win-back)</SelectItem>
+              </SelectContent>
+            </Select>
 
             <Select
               value={mailStatus}
