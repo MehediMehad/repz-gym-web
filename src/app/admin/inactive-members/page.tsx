@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/select';
 import { ApiClientError, apiRequest } from '@/lib/api';
 
-type InactivityBucket = 'ALL' | 'GENTLE_7D' | 'CHECKIN_14D' | 'WINBACK_30D';
+type InactivityBucket = 'ALL' | 'GENTLE_3D' | 'GENTLE_7D' | 'CHECKIN_14D' | 'WINBACK_30D';
 type MailStatusFilter = 'ALL' | 'SENT' | 'FAILED' | 'NOT_SENT';
 
 interface RecoveryEmailInfo {
@@ -54,13 +54,14 @@ interface InactiveMemberItem {
   trainerName: string | null;
   lastCheckInDate: string | null;
   daysInactive: number;
-  inactivityBucket: 'GENTLE_7D' | 'CHECKIN_14D' | 'WINBACK_30D';
+  inactivityBucket: 'GENTLE_3D' | 'GENTLE_7D' | 'CHECKIN_14D' | 'WINBACK_30D';
   lastRecoveryEmail: RecoveryEmailInfo | null;
 }
 
 interface InactiveMembersResponse {
   summary: {
     totalInactive: number;
+    gentle3d: number;
     gentle7d: number;
     checkin14d: number;
     winback30d: number;
@@ -91,6 +92,13 @@ function getBucketBadge(bucket: InactiveMemberItem['inactivityBucket']) {
       </Badge>
     );
   }
+  if (bucket === 'GENTLE_3D') {
+    return (
+      <Badge variant="outline" className="border-cyan-500/40 bg-cyan-500/10 text-cyan-400">
+        3–6 Days
+      </Badge>
+    );
+  }
   return (
     <Badge variant="outline" className="border-blue-500/40 bg-blue-500/10 text-blue-400">
       7–13 Days
@@ -117,6 +125,12 @@ function getFallbackEmailContent(member: InactiveMemberItem) {
     return {
       subject: `[Repz Gym] প্রিয় ${member.fullName}, সবকিছু ঠিক আছে তো?`,
       preview: `গত ${member.daysInactive} দিন ধরে আপনি জিমে আসেননি। কোনো সমস্যা বা সময় সংকট থাকলে আমাদের ট্রেইনারের সাথে কথা বলে সহজ একটি রুটিন সাজিয়ে নিতে পারেন।`,
+    };
+  }
+  if (bucket === 'GENTLE_3D') {
+    return {
+      subject: '[Repz Gym] ৩+ দিন হয়ে গেল — আজই ওয়ার্কআউট হয়ে যাক!',
+      preview: `গত ${member.daysInactive} দিন ধরে আপনাকে জিমে দেখিনি। মোমেন্টাম ধরে রাখতে আজই একটি সেশন করে ফেলুন — আমরা আপনার অপেক্ষায় আছি!`,
     };
   }
   return {
@@ -156,7 +170,7 @@ export default function AdminInactiveMembersPage() {
     ) => {
       try {
         const params = new URLSearchParams({
-          days: '7',
+          days: '3',
           bucket: targetBucket,
           mailStatus: targetMailStatus,
           page: String(targetPage),
@@ -183,7 +197,7 @@ export default function AdminInactiveMembersPage() {
     (async () => {
       try {
         const params = new URLSearchParams({
-          days: '7',
+          days: '3',
           bucket,
           mailStatus,
           page: String(page),
@@ -223,6 +237,7 @@ export default function AdminInactiveMembersPage() {
 
   const summary = data?.summary ?? {
     totalInactive: 0,
+    gentle3d: 0,
     gentle7d: 0,
     checkin14d: 0,
     winback30d: 0,
@@ -237,22 +252,31 @@ export default function AdminInactiveMembersPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Inactive Members</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          Members who have not checked in for 7+ days (frozen and cancelled memberships are
+          Members who have not checked in for 3+ days (frozen and cancelled memberships are
           excluded). Track recovery emails and follow up directly.
         </p>
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <div className="bg-card rounded-xl border p-4">
           <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
             <UserX className="h-4 w-4" aria-hidden="true" />
-            Total Inactive (7+d)
+            Total Inactive (3+d)
           </div>
           <p className="mt-2 text-2xl font-bold">{summary.totalInactive}</p>
           <p className="text-muted-foreground mt-1 text-xs">
             {summary.emailsSent} emailed · {summary.emailsFailed} failed
           </p>
+        </div>
+
+        <div className="bg-card rounded-xl border p-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-cyan-400">
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            3–6 Days (Early)
+          </div>
+          <p className="mt-2 text-2xl font-bold">{summary.gentle3d}</p>
+          <p className="text-muted-foreground mt-1 text-xs">Early nudge reminder</p>
         </div>
 
         <div className="bg-card rounded-xl border p-4">
@@ -307,7 +331,8 @@ export default function AdminInactiveMembersPage() {
                 <SelectValue placeholder="Inactive Period" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All Inactive (7+d)</SelectItem>
+                <SelectItem value="ALL">All Inactive (3+d)</SelectItem>
+                <SelectItem value="GENTLE_3D">3–6 Days (Early)</SelectItem>
                 <SelectItem value="GENTLE_7D">7–13 Days (Gentle)</SelectItem>
                 <SelectItem value="CHECKIN_14D">14–29 Days (At Risk)</SelectItem>
                 <SelectItem value="WINBACK_30D">30+ Days (Win-back)</SelectItem>
