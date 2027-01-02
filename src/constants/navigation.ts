@@ -5,6 +5,7 @@ export const ADMIN_BASE_NAV_ITEMS: readonly NavItem[] = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/attendance', label: 'Attendance' },
   { href: '/admin/members', label: 'Members' },
+  { href: '/admin/inactive-members', label: 'Inactive Members' },
   { href: '/admin/plans', label: 'Plans' },
   { href: '/admin/payments', label: 'Payments' },
   { href: '/admin/freeze', label: 'Freeze Requests' },
