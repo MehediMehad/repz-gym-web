@@ -123,6 +123,10 @@ export default function AdminPaymentsPage() {
         payment: PaymentItem;
         portalCredentials: PortalCredentials | null;
       }>(`/payments/${payment.id}/confirm`, { method: 'POST' });
+      setQueue((prev) => prev.filter((item) => item.id !== payment.id));
+      setPayments((prev) =>
+        prev.map((item) => (item.id === payment.id ? res.data.payment : item))
+      );
       toast.success(
         `Confirmed ৳${payment.amount.toLocaleString('en-BD')} from ${payment.member.fullName}.`
       );
@@ -132,6 +136,10 @@ export default function AdminPaymentsPage() {
       await loadData();
     } catch (err) {
       toast.error(err instanceof ApiClientError ? err.message : 'Failed to confirm payment.');
+      if (err instanceof ApiClientError && err.status === 409) {
+        setQueue((prev) => prev.filter((item) => item.id !== payment.id));
+        await loadData();
+      }
     } finally {
       setBusyId(null);
     }
@@ -140,18 +148,27 @@ export default function AdminPaymentsPage() {
   async function handleRejectSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!rejectTarget) return;
-    setBusyId(rejectTarget.id);
+    const targetId = rejectTarget.id;
+    const targetName = rejectTarget.member.fullName;
+    setBusyId(targetId);
     try {
-      await apiRequest(`/payments/${rejectTarget.id}/reject`, {
+      await apiRequest(`/payments/${targetId}/reject`, {
         method: 'POST',
         body: { reason: rejectReason.trim() },
       });
-      toast.warning(`Rejected payment from ${rejectTarget.member.fullName}.`);
+      setQueue((prev) => prev.filter((item) => item.id !== targetId));
+      toast.warning(`Rejected payment from ${targetName}.`);
       setRejectTarget(null);
       setRejectReason('');
       await loadData();
     } catch (err) {
       toast.error(err instanceof ApiClientError ? err.message : 'Failed to reject payment.');
+      if (err instanceof ApiClientError && err.status === 409) {
+        setQueue((prev) => prev.filter((item) => item.id !== targetId));
+        setRejectTarget(null);
+        setRejectReason('');
+        await loadData();
+      }
     } finally {
       setBusyId(null);
     }
